@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flash-ABIDES: exact first, then fast | littlestronomer</title>
+    <meta name="description" content="How we rebuilt the ABIDES market simulator to match it event for event, made it up to 1,900 times faster, and won Track 3 of Agenthon 2026. Told as one long pixel-art shot." />
+    <meta name="author" content="Göktürk Batın Dervişoğlu" />
+    <meta name="theme-color" content="#07070f" />
+    <link rel="canonical" href="https://littlestronomer.github.io/exact-first/" />
+    <!-- How the page looks when its link is shared on LinkedIn, Discord, X and the like. -->
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="littlestronomer" />
+    <meta property="og:title" content="Flash-ABIDES: exact first, then fast" />
+    <meta property="og:description" content="A market simulator rebuilt to match the original event for event, and up to 1,900 times faster. 1st of 55 teams in Track 3 of Agenthon 2026." />
+    <meta property="og:url" content="https://littlestronomer.github.io/exact-first/" />
+    <meta property="og:image" content="https://littlestronomer.github.io/og-exact-first.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A pixel-art market street at night with traders on both sides, under a golden sign that says FLASH-ABIDES." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="font" type="font/woff2" href="./AbidesPixel.woff2" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./exact-first.css" />
+    <!-- With JavaScript the page is a film that scrolling plays. Without it, the captions are a page to read. -->
+    <script>
+      document.documentElement.classList.add('film')
+    </script>
+  </head>
+  <body>
+    <div id="runway">
+      <div class="stage">
+        <canvas id="picture" aria-hidden="true"></canvas>
+
+        <header class="bar">
+          <button id="play" type="button">Play</button>
+          <nav id="chapters" aria-label="Chapters">
+            <a href="#exact-first-then-fast"><span>The question</span><i></i></a>
+            <a href="#follow-one-order"><span>One order</span><i></i></a>
+            <a href="#the-contest"><span>The contest</span><i></i></a>
+            <a href="#exact-first"><span>Exact first</span><i></i></a>
+            <a href="#then-fast"><span>Then fast</span><i></i></a>
+            <a href="#drawn-to-scale"><span>1,900×</span><i></i></a>
+            <a href="#back-to-our-question"><span>The answer</span><i></i></a>
+          </nav>
+          <a class="engineers" href="#for-engineers">For engineers</a>
+          <a class="home" href="/">Portfolio</a>
+        </header>
+
+        <!-- Each caption is on screen between two moments of the film, in seconds. What the camera sees then is planned
+             in road.js. The longer the text, the slower the film runs there (clock.js). -->
+        <main id="captions">
+          <!-- These two are written in the picture itself. Here they are for screen readers, and set the pace. -->
+          <section id="faster-than-that" class="painted" data-from="-36.4" data-to="-32.2">
+            <p class="unseen">You need to move faster than that, amigo.</p>
+            <p class="hint">Scroll, or press Play</p>
+          </section>
+
+          <section id="speed-is-life" class="painted" data-from="-31.7" data-to="-28.2">
+            <p class="unseen">Speed is life.</p>
+          </section>
+
+          <section id="exact-first-then-fast" data-from="-27" data-to="-20.9">
+            <h1><span class="unseen">Flash-ABIDES: </span>Exact first, then fast</h1>
+            <p>
+              Flash-ABIDES is a simulated stock market. It runs up to 1,900 times faster than
+              ABIDES, the original, with exactly the same result.
+            </p>
+            <p class="detail">1st of 55 teams at Agenthon 2026</p>
+          </section>
+
+          <section id="a-market-to-practice-in" data-from="-20.4" data-to="-15.2">
+            <h2>A market to practice in</h2>
+            <p>
+              You would not try a new trading program on real money first. You try it in here, where
+              every trader is a small program.
+            </p>
+          </section>
+
+          <section id="ask-it-a-question" data-from="-14.8" data-to="-9.4">
+            <h2>Ask it a question</h2>
+            <p>What if two more traders buy and sell at random? Will the price jump around more?</p>
+          </section>
+
+          <section id="the-answer-keeps-changing" data-from="-8.9" data-to="-3.1">
+            <h2>The answer keeps changing</h2>
+            <p>
+              Every run has its own luck. Compare one run with and one without them, and 29% of the
+              time the answer is wrong.
+            </p>
+            <p class="detail">Real results, from 10,000 pairs of runs</p>
+          </section>
+
+          <section id="so-you-need-thousands-of-runs" data-from="-2.6" data-to="2.7">
+            <h2>So you need thousands of runs</h2>
+            <p>But ABIDES is slow. One run of a full trading day, with 1,000 traders, takes it about 23 hours.</p>
+            <p class="detail">Open source, written in Python. Time estimated from its measured speed</p>
+          </section>
+
+          <section id="follow-one-order" data-from="3.1" data-to="8.9">
+            <h2>Follow one order</h2>
+            <p>Why so slow? A trader just sent this order. Let us follow it.</p>
+          </section>
+
+          <section id="everyone-waits-in-one-line" data-from="9.4" data-to="15">
+            <h2>Everyone waits in one line</h2>
+            <p>Every order, reply and alarm waits here. Only the earliest one may go next.</p>
+            <p class="detail">
+              Python's PriorityQueue: a binary heap of
+              <code>(time, (sender, recipient, message))</code>
+            </p>
+          </section>
+
+          <section id="one-at-a-time" data-from="15.5" data-to="21.3">
+            <h2>One at a time</h2>
+            <p>That is 30,484 events every second. One busy market still takes a whole minute.</p>
+            <p class="detail">Each event locks the queue, compares Python objects and calls one agent</p>
+          </section>
+
+          <section id="the-exchange" data-from="21.9" data-to="28">
+            <h2>The exchange</h2>
+            <p>Green wants to buy, red wants to sell. A taller bar means more shares at that price.</p>
+            <p class="detail">Price-time priority: the best price first, then the oldest order</p>
+          </section>
+
+          <section id="a-trade" data-from="28.5" data-to="35.8">
+            <h2>A trade</h2>
+            <p>Our order to buy meets the best order to sell. They trade, and each side gets a receipt.</p>
+            <p class="detail">It fills at the waiting order's price. Two <code>OrderExecuted</code> messages go out</p>
+          </section>
+
+          <section id="the-contest" data-from="37.2" data-to="39.8">
+            <h2>The contest</h2>
+            <p>Agenthon 2026: make ABIDES faster, but the result may not change.</p>
+            <p class="detail">Orange is ABIDES, blue is Flash-ABIDES</p>
+          </section>
+
+          <section id="a-tie" data-from="40.1" data-to="43.3">
+            <h2>A tie</h2>
+            <p>Two messages arrive in the same nanosecond. Which one goes first?</p>
+          </section>
+
+          <section id="one-swap-ruins-it" data-from="43.9" data-to="50.2">
+            <h2>One swap ruins it</h2>
+            <p>Swap them, and a different order trades first. From here on it is a different market.</p>
+            <p class="detail">“Speed without correctness scores zero”: the rule of the contest</p>
+          </section>
+
+          <section id="exact-first" data-from="50.5" data-to="54.2">
+            <h2>Exact first</h2>
+            <p>So first we wrote down every rule ABIDES follows. Seven are easy to miss.</p>
+          </section>
+
+          <section id="who-goes-first" data-from="54.8" data-to="65.6">
+            <h2>Who goes first?</h2>
+            <p>
+              Dice are rolled in the same order. A tie goes by sender. A message gets its number
+              when it is written.
+            </p>
+            <p class="detail">NumPy's MT19937, bit for bit. Ties compare like Python tuples</p>
+          </section>
+
+          <section id="who-hears-it-and-when" data-from="66" data-to="73.8">
+            <h2>Who hears it, and when?</h2>
+            <p>A busy trader gets the message later. After a trade, the one that waited hears first.</p>
+            <p class="detail">A busy agent's event is due again when that agent is free</p>
+          </section>
+
+          <section id="what-gets-written-down" data-from="74.2" data-to="82.7">
+            <h2>What gets written down?</h2>
+            <p>Halves round to the even number. Only the last piece of an order counts as filled.</p>
+            <p class="detail">
+              Python's rounding, with no fused operations. <code>PARTIAL_FILL</code> until
+              <code>ORDER_FILLED</code>
+            </p>
+          </section>
+
+          <section id="is-it-really-the-same" data-from="83" data-to="87.3">
+            <h2>Is it really the same?</h2>
+            <p>We ran 100 new markets in both. Every trade and every message matched.</p>
+            <p class="detail">4 scenarios × 25 fresh seeds, every row of both logs compared</p>
+          </section>
+
+          <section id="we-tested-the-tests-too" data-from="87.7" data-to="92.6">
+            <h2>We tested the tests, too</h2>
+            <p>We planted 9 bugs on purpose. Our random tests caught all 9.</p>
+            <p class="detail">6,900 random scenarios, 0 mismatches. The 71 public tests missed 2 of the bugs</p>
+          </section>
+
+          <section id="then-fast" data-from="93.1" data-to="97">
+            <h2>Then fast</h2>
+            <p>Same rules, new engine. After every change we checked the result again.</p>
+            <p class="detail">One C++20 event loop, GCC 16 with LTO and PGO</p>
+          </section>
+
+          <section id="one-128-bit-key" data-from="97.5" data-to="103.2">
+            <h2>One 128-bit key</h2>
+            <p>
+              When, from whom, to whom, which message: one number holds all four, so one comparison
+              decides who is next.
+            </p>
+            <p class="detail"><code>time &lt;&lt; 64 | sender &lt;&lt; 48 | recipient &lt;&lt; 32 | id</code></p>
+          </section>
+
+          <section id="a-4-ary-heap" data-from="103.7" data-to="110.2">
+            <h2>A 4-ary heap</h2>
+            <p>
+              Waiting events sit in a tree, with the next one on top. Four branches instead of two
+              make it half as deep.
+            </p>
+            <p class="detail">
+              288 events: 5 levels instead of 9. The smallest of 4 children is picked without a
+              branch
+            </p>
+          </section>
+
+          <section id="a-timing-wheel" data-from="110.7" data-to="117.1">
+            <h2>A timing wheel</h2>
+            <p>Most events are due very soon, so they go straight into a time slot and skip the tree.</p>
+            <p class="detail">1,024 slots of 2 ns, and a bitmap finds the next. 97.3% of events never reach the heap</p>
+          </section>
+
+          <section id="write-along-the-way" data-from="117.6" data-to="123.8">
+            <h2>Write along the way</h2>
+            <p>Every event and message is saved to a file. Extra threads do that while the market still runs.</p>
+            <p class="detail">Groups of 16,384 rows, packed and appended. Writing last would take 1.5 times as long</p>
+          </section>
+
+          <section id="delays-drawn-ahead" data-from="124.3" data-to="130.1">
+            <h2>Delays, drawn ahead</h2>
+            <p>Every message takes a random time to arrive. Another thread works those times out early.</p>
+            <p class="detail">AVX2, four at a time. When rounding is too close to call, the exact path decides</p>
+          </section>
+
+          <section id="the-order-book" data-from="130.6" data-to="136.8">
+            <h2>The order book</h2>
+            <p>The best price always sits at the end of the list, so finding it takes no search.</p>
+            <p class="detail">
+              Best price: <code>levels.back()</code>. 32-byte order nodes in a pool, any order found
+              by its id
+            </p>
+          </section>
+
+          <section id="drawn-to-scale" data-from="143.5" data-to="151.1">
+            <h2>Drawn to scale</h2>
+            <p>Both bars start at the white line. Blue is our run: 32 milliseconds. Orange is ABIDES: one minute.</p>
+            <p class="detail">The same busy market from before: 1.17 million rows, on the same Ryzen 7 9800X3D</p>
+          </section>
+
+          <section id="a-day-in-43-seconds" data-from="151.6" data-to="156.1">
+            <h2>A day in 43 seconds</h2>
+            <p>And the full trading day from the start? It took ABIDES about 23 hours. Now it takes 43 seconds.</p>
+            <p class="detail">
+              Largest public market: 38.7 million events a second, from 30,484. Memory: 13 MiB, from
+              3.2 GiB
+            </p>
+          </section>
+
+          <section id="back-to-our-question" data-from="156.6" data-to="160.6">
+            <h2>Back to our question</h2>
+            <p>
+              Do two more random traders make the price jumpier? Each arrow is one study with 5 runs
+              per side. Purple is still wrong.
+            </p>
+            <p class="detail">13.5% are wrong over 10,000 studies. With one run per side it was 29%</p>
+          </section>
+
+          <section id="now-ask-enough-times" data-from="161" data-to="165">
+            <h2>Now ask enough times</h2>
+            <p>
+              With 100 runs per side, not one study is wrong. And we can afford even more: 2,000
+              runs take 5 seconds.
+            </p>
+            <p class="detail">
+              A 5-minute market, many runs at once on one PC. ABIDES needs 1.1 hours for the same
+              2,000
+            </p>
+          </section>
+
+          <section id="the-answer-is-yes" data-from="165.4" data-to="170.6">
+            <h2>The answer is yes</h2>
+            <p>Two more random traders make the price 11% jumpier. Now we can be sure.</p>
+            <p class="detail">Volatility of 100 ms returns, confirmed on 9,000 new seeds per side (z = 44)</p>
+          </section>
+
+          <section id="first-of-55" data-from="171.4">
+            <h2>1st of 55 teams</h2>
+            <p>
+              Flash-ABIDES won Track 3 of Agenthon 2026. We are Göktürk Batın Dervişoğlu, Muhammed
+              Faruk Aytin and Muhammed Rüşen Birben, team “recently rejected”.
+            </p>
+            <p class="links">
+              <a href="https://github.com/Mfaytinn/flash-abides">See the code</a>
+              <a href="https://www.agenthon.net/2026/results/">See the results</a>
+              <a href="#for-engineers">For engineers</a>
+            </p>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- The numbers come from docs/exact-first/switches.json (measure_switches.py) and from the posters. -->
+    <article id="for-engineers">
+      <div class="page">
+        <h2>For engineers</h2>
+        <p class="lead">
+          The film shows what we built. This is what each part of it brings, and what the big numbers leave out.
+        </p>
+
+        <h3>Where the 1,900× comes from</h3>
+        <ol class="steps">
+          <li><b>1 minute</b><span>ABIDES, in Python</span></li>
+          <li>
+            <b>85 ms</b>
+            <span>Our C++ engine with all eight tricks below switched off: <strong>about 700 times faster</strong></span>
+          </li>
+          <li><b>31 ms</b><span>The same engine with all of them on: <strong>another 2.7 times</strong></span></li>
+        </ol>
+        <p>
+          Most of the speed is the rewrite itself: one compiled event loop with compact data, no Python objects and no
+          locked queue. The tricks then make that 2.7 times faster again.
+        </p>
+
+        <h3>What each trick brings</h3>
+        <p>How much longer a run takes when one trick is switched off and everything else stays on:</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Switched off</th>
+              <th scope="col">Largest market</th>
+              <th scope="col">Average of 65</th>
+              <th scope="col">Best market</th>
+              <th scope="col">Code</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">
+                Write along the way
+                <small>
+                  Finished rows go into a ring. Other threads pack them in groups and append them to the two files while
+                  the market still runs.
+                </small>
+              </th>
+              <td data-label="Largest market"><span class="extra" style="--extra: 0.489">+50%</span></td>
+              <td data-label="Average of 65"><span class="extra" style="--extra: 0.664">+68%</span></td>
+              <td data-label="Best market"><span class="extra" style="--extra: 1.013">+103%</span></td>
+              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/streams.hpp">streams.hpp</a></td>
+            </tr>
+            <tr>
+              <th scope="row">
+                Delays drawn ahead
+                <small>
+                  The random delays do not depend on the market, so another thread draws the same sequence early.
+                </small>
+              </th>
+              <td data-label="Largest market"><span class="extra" style="--extra: 0.401">+41%</span></td>
+              <td data-label="Average of 65"><span class="extra" style="--extra: 0.211">+22%</span></td>
+              <td data-label="Best market"><span class="extra" style="--extra: 0.404">+41%</span></td>
+              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/latency.hpp">latency.hpp</a></td>
+            </tr>
+            <tr>
+              <th scope="row">
+                Timing wheel
+                <small>Events due soon go straight into a time slot. The 4-ary heap keeps the rest.</small>
+              </th>
+              <td data-label="Largest market"><span class="extra" style="--extra: 0.295">+30%</span></td>
+              <td data-label="Average of 65"><span class="extra" style="--extra: 0.094">+10%</span></td>
+              <td data-label="Best market"><span class="extra" style="--extra: 0.295">+30%</span></td>
+              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/eventwheel.hpp">eventwheel.hpp</a></td>
+            </tr>
+            <tr>
+              <th scope="row">
+                One block of memory
+                <small>
+                  All rings share one mapping, on 2 MiB pages in large runs. Helper threads touch it first, so the event
+                  loop does not wait for it.
+                </small>
+              </th>
+              <td data-label="Largest market"><span class="extra" style="--extra: 0.034">+3%</span></td>
+              <td data-label="Average of 65"><span class="extra" style="--extra: 0.104">+11%</span></td>
+              <td data-label="Best market"><span class="extra" style="--extra: 0.225">+23%</span></td>
+              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/arena.hpp">arena.hpp</a></td>
+            </tr>
+            <tr>
+              <th scope="row">
+                Random traders drawn ahead
+                <small>
+                  The choices of a noise trader depend only on its own seed, so another thread draws them early too.
+                </small>
+              </th>
+              <td data-label="Largest market"><span class="extra" style="--extra: 0.173">+18%</span></td>
+              <td data-label="Average of 65"><span class="extra" style="--extra: 0.02">+2%</span></td>
+              <td data-label="Best market"><span class="extra" style="--extra: 0.178">+18%</span></td>
+              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/drawstream.hpp">drawstream.hpp</a></td>
+            </tr>
+            <tr>
+              <th scope="row">
+                Parked messages
+                <small>A busy agent keeps its own mail, and only the first letter waits in the main queue.</small>
+              </th>
+              <td data-label="Largest market"><span class="extra" style="--extra: 0">−3%</span></td>
+              <td data-label="Average of 65"><span class="extra" style="--extra: 0.023">+2%</span></td>
+              <td data-label="Best market"><span class="extra" style="--extra: 0.635">+65%</span></td>
+              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/deferqueue.hpp">deferqueue.hpp</a></td>
+            </tr>
+            <tr>
+              <th scope="row">
+                Wake-up lanes
+                <small>
+                  Alarms with the same interval are already in order, so each interval has a plain queue of its own.
+                </small>
+              </th>
+              <td data-label="Largest market"><span class="extra" style="--extra: 0.085">+9%</span></td>
+              <td data-label="Average of 65"><span class="extra" style="--extra: 0.011">+1%</span></td>
+              <td data-label="Best market"><span class="extra" style="--extra: 0.085">+9%</span></td>
+              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/src/sim.cpp">sim.cpp</a></td>
+            </tr>
+            <tr>
+              <th scope="row">
+                AVX2 logarithm
+                <small>
+                  Four delays at a time. A value too close to a rounding edge is worked out again the slow, exact way.
+                </small>
+              </th>
+              <td data-label="Largest market"><span class="extra" style="--extra: 0">0%</span></td>
+              <td data-label="Average of 65"><span class="extra" style="--extra: 0">0%</span></td>
+              <td data-label="Best market"><span class="extra" style="--extra: 0.083">+8%</span></td>
+              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/fastlog.hpp">fastlog.hpp</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="fine">
+          Time of the whole program, writing both files to memory, on an idle Ryzen 7 9800X3D. The largest market is the
+          one from the film, with 1.17 million rows (median of 95 runs). The other two columns cover the 65 single
+          public markets of the contest (median of 5 runs each): their geometric mean, and the one market where the
+          trick helps most. A minus means that the run is faster without the trick. No switch ever changed a row of the
+          output. Without the first one the files are only cut into groups differently, and memory grows from 13 to 139
+          MiB. The 32 ms in the film are from an earlier measurement of the same market.
+        </p>
+        <p>
+          Some parts have no switch, so we cannot say what each one brings: the packed 128-bit key, the 4-ary heap
+          itself, the order book, the data layout, and the compiler settings (GCC 16 with link-time and profile-guided
+          optimization).
+        </p>
+
+        <h3>How to read the big numbers</h3>
+        <dl>
+          <dt>The official score was close</dt>
+          <dd>
+            3.35 million events a second for us, 3.25 million for second place. The official clock also counts starting
+            a container. On our PC an empty container takes 49 ms, and the largest public market takes 77 ms (without
+            the message file), only 27 of them simulating.
+          </dd>
+          <dt>We use more than one core</dt>
+          <dd>
+            In our scaling runs Flash-ABIDES kept about 2.3 cores busy and ABIDES one. Counted in processor time, it is
+            470 to 1,000 times faster.
+          </dd>
+          <dt>It does not do everything ABIDES can</dt>
+          <dd>
+            It runs the market of the contest: one exchange, one stock and four kinds of traders. You cannot write your
+            own traders for it yet, and there is no Python interface. A run can have up to 65,534 traders and 4.3
+            billion messages.
+          </dd>
+        </dl>
+
+        <h3>Check it yourself</h3>
+        <p>Every switch is an environment variable. Run a market twice, once without the timing wheel, and compare:</p>
+        <pre><code>git clone https://github.com/Mfaytinn/flash-abides
+cd flash-abides
+make
+build/simulate simulate --config examples/scenario.json --out a/trace.parquet
+T3_NO_WHEEL=1 build/simulate simulate --config examples/scenario.json --out b/trace.parquet
+cmp a/trace.parquet b/trace.parquet &amp;&amp; echo same market</code></pre>
+        <p class="fine">
+          Needs Linux on a processor with AVX2, CMake 3.20 and a C++20 compiler. Your times will differ from the table:
+          we measured the program we submitted, which is built with profiles of real runs. The other switches:
+          <code>T3_NO_STREAM</code>, <code>T3_NO_LATENCY_THREAD</code>, <code>T3_NO_ARENA</code>,
+          <code>T3_NO_DRAW_THREAD</code>, <code>T3_NO_DEFERRAL</code>, <code>T3_NO_LANES</code>,
+          <code>T3_NO_FASTLOG</code>.
+        </p>
+        <p class="links">
+          <a href="https://github.com/Mfaytinn/flash-abides">See the code</a>
+          <a href="https://www.agenthon.net/2026/results/">See the results</a>
+          <a href="#faster-than-that">Watch it again</a>
+          <a href="/">Portfolio</a>
+        </p>
+      </div>
+    </article>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
