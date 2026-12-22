@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Exact First, Then Fast: film sample</title>
+<style>
+@font-face{font-family:Digits;src:url(data:font/ttf;base64,/*DIG*/);unicode-range:U+30-39;size-adjust:88%}
+@font-face{font-family:'Pixelify Sans';src:url(data:font/ttf;base64,/*FONT*/);font-weight:400 700}
+:root{color-scheme:dark;--pix:Digits,'Pixelify Sans','Courier New',monospace}
+*{box-sizing:border-box;font-variant-ligatures:none}body{margin:0;background:#0d0d12;color:#f1efe8;font:400 1.12rem/1.5 'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif}
+#run{position:relative}#stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:clip}
+#c,#k{position:absolute;image-rendering:pixelated;will-change:transform}#edge{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 56%,rgba(4,4,12,.3));pointer-events:none}
+.cap{position:absolute;left:clamp(18px,5vw,90px);top:50%;width:min(470px,calc(100vw - 36px));visibility:hidden;will-change:transform,opacity}
+.cap h1,.cap h2{font:500 clamp(1.9rem,3.5vw,3.3rem)/1.22 var(--pix);margin:0 0 12px;text-wrap:balance}
+.cap h1 span,.cap h2 span,.cap p span{background:#08080c;padding:.06em .32em .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.cap h1 span,.cap h2 span{color:#f0d040}.cap p{margin:0 0 8px;line-height:1.62}.cap p span{padding:.16em .5em .2em}.cap a{color:#8fd4ff}
+.bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;padding:10px 18px 12px;background:#050507}
+.bar button{font:500 1rem var(--pix);background:#f0d040;color:#111;border:0;padding:5px 14px 7px;min-width:84px;cursor:pointer}.bar button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#seek{flex:1;height:18px;position:relative;cursor:pointer;background:linear-gradient(#34343f,#34343f) 0 50%/100% 6px no-repeat}#seek i{position:absolute;left:0;top:6px;height:6px;width:0;background:#f0d040}#seek b{position:absolute;top:3px;width:3px;height:12px;background:#d9d6cc}
+#tm{font:400 1rem var(--pix);min-width:92px;text-align:right}
+#hint{position:absolute;bottom:70px;left:0;right:0;text-align:center;font:500 1.15rem var(--pix)}#hint span{background:#08080c;padding:4px 14px 6px}
+@media(min-width:761px){.cap.mid{top:44%}.cap.low{left:0;right:0;width:auto;top:auto;bottom:64px;text-align:center}.cap.low h2{font-size:clamp(1.5rem,2.4vw,2.2rem);margin-bottom:6px}.cap.side{left:4vw;right:auto;width:26vw;text-align:left;bottom:84px}}
+@media(max-width:760px){.cap{top:22px;font-size:1rem}#tm{min-width:76px}}
+</style></head><body><div id="run"><div id="stage"><canvas id="k" aria-hidden="true"></canvas><canvas id="c" aria-hidden="true"></canvas><i id="edge"></i><main id="caps"></main><p id="hint"><span>Scroll to move the camera, or press play</span></p>
+<div class="bar"><button id="play">Play</button><div id="seek"><i></i></div><span id="tm"></span></div></div></div>
+<script>
+const D=/*DATA*/;const {pal,sprites}=D,cache={},$=q=>document.querySelector(q)
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
+/*SPR*/
+/*SCENE*/
+</script></body></html>

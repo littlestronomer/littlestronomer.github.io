@@ -9,6 +9,9 @@
 # Settings and saved work of the tools on this machine.
 /.claude/
 
+# Recordings of an earlier version of the Flash-ABIDES film, 28 MB. They stay on this machine.
+/docs/exact-first/*.mp4
+
 # Python bytecode and environments left by the asset scripts in portfolio/scripts.
 __pycache__/
 *.pyc
