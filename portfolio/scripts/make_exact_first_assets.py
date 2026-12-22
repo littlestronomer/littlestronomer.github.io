@@ -33,7 +33,11 @@ def drawings():
     people |= {f"punch{i}": rows for i, rows in enumerate(cut["punch"])}
     people |= {f"punch-fist{i}": rows for i, rows in enumerate(cut["fist"])}
     people["punch-head"] = cut["head"][1]
-    palette = load("sprites.json")["pal"] | {"b": "#8f573c"} | art["pal"]
+    people |= load("camera-src/hair.json")
+    # The opponent in the fight.
+    abides = load("camera-src/abides.json")
+    people |= abides["art"]
+    palette = load("sprites.json")["pal"] | {"b": "#8f573c"} | art["pal"] | abides["pal"]
     used = {letter for rows in people.values() for row in rows for letter in row} - {"."}
     return {"palette": {k: v for k, v in palette.items() if k in used}, "drawings": people}
 

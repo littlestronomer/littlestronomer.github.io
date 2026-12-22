@@ -4,12 +4,15 @@ import { captions, filmTime, LENGTH, pace, realTime } from './clock.js'
 import { calm, clamp, ease, ramp } from './engine.js'
 import { render, warmUp } from './journey.js'
 import { END, START } from './road.js'
+import { fastForward, rush, SHORT, shortSeconds, shortTime } from './short.js'
 
 const PX = 68 // how far you scroll for one second of film as it plays
 const byId = (id) => document.getElementById(id)
 const runway = byId('runway')
 const picture = byId('picture')
 const play = byId('play')
+const shortPlay = byId('short')
+const shortName = shortPlay.innerHTML
 const pen = picture.getContext('2d')
 
 // The chapters are links to captions. A chapter lasts until the next one starts.
@@ -23,9 +26,18 @@ chapters.forEach((c, i) => {
   c.el.style.flexGrow = realTime(c.to) - realTime(c.from)
 })
 
+// The one-minute version has captions of its own.
+const shortCaptions = [...document.querySelectorAll('#short-captions section')].map((el) => ({
+  el,
+  from: shortSeconds(Number(el.dataset.from)),
+  to: shortSeconds(Number(el.dataset.to)),
+}))
+
 let t = START // the moment on screen
 let glide = START // between t and where the page is scrolled to: easing twice makes a flick of the wheel start softly too
 let playing = false
+let short = false // the one-minute version is on, playing or paused
+let seconds = 0 // how far into it
 let last = 0
 let put = 0 // where Play last put the page
 let drawn = null
@@ -36,22 +48,40 @@ const jump = (to) => {
   put = scrollY
 }
 
-const setPlaying = (on) => {
+const setPlaying = (on, inShort = short) => {
   playing = on
-  play.textContent = on ? 'Pause' : 'Play'
+  short = inShort
+  play.textContent = on && !short ? 'Pause' : 'Play'
+  shortPlay.innerHTML = on && short ? 'Pause' : shortName
+  document.body.classList.toggle('short', on && short)
+}
+
+// To another place in the film. The one-minute version ends there, and Play goes on.
+const goTo = (to) => {
+  setPlaying(playing, false)
+  jump(to)
 }
 
 // Far enough in for the caption to have faded in.
-const openCaption = (c) => jump(c.from + 0.35)
+const openCaption = (c) => goTo(c.from < START ? START : filmTime(realTime(c.from) + 0.4))
+
+const show = (c, a) => {
+  if (a == c.shown) return
+  c.shown = a
+  c.el.style.opacity = a
+  c.el.classList.toggle('on', a > 0.5)
+}
+const shown = (now, from, to) => ease(ramp(now, from, from + 0.35)) * (1 - ease(ramp(now, to - 0.3, to)))
 
 function showCaptions() {
+  const now = realTime(t)
   for (const c of captions) {
-    const a = ease(ramp(t, c.from, c.from + 0.3)) * (1 - ease(ramp(t, c.to - 0.25, c.to)))
-    if (a == c.shown) continue
-    c.shown = a
-    c.el.style.opacity = a
-    c.el.classList.toggle('on', a > 0.5)
+    // The first one is there from the start, and the last one stays.
+    const last = c.to > END
+    const a = shown(now, c.from < START ? -1 : realTime(c.from), last ? 1e9 : realTime(c.to))
+    show(c, short && !last ? 0 : a)
   }
+  for (const c of shortCaptions) show(c, short ? shown(seconds, c.from, c.to) : 0)
   for (const c of chapters) {
     c.el.classList.toggle('on', t >= c.from && (t < c.to || c.to == END))
     const p = clamp((realTime(t) - realTime(c.from)) / (realTime(c.to) - realTime(c.from)))
@@ -68,7 +98,7 @@ function draw() {
   const size = Math.max(1, Math.round(innerHeight / (innerWidth < innerHeight ? 420 : 270)))
   const w = Math.ceil(innerWidth / size)
   const h = Math.ceil(innerHeight / size)
-  const now = [t, size, w, h].join()
+  const now = [t, size, w, h, short].join()
   if (now == drawn) return false
   drawn = now
   if (picture.width != w || picture.height != h) {
@@ -77,7 +107,8 @@ function draw() {
   }
   picture.style.width = w * size + 'px'
   picture.style.height = h * size + 'px'
-  render(pen, w, h, Math.min(t, END - 0.02))
+  render(pen, w, h, Math.min(t, END - 0.02), short ? rush(seconds) : 0)
+  if (short) fastForward(seconds)
   showCaptions()
   return true
 }
@@ -86,8 +117,12 @@ function frame(ms) {
   const dt = Math.min(0.1, (ms - last) / 1000 || 0)
   last = ms
   // Someone took hold of the scroll bar, or searched the page.
-  if (playing && Math.abs(scrollY - put) > 3) setPlaying(false)
-  if (playing) {
+  if ((playing || short) && Math.abs(scrollY - put) > 3) setPlaying(false, false)
+  if (playing && short) {
+    seconds += dt
+    jump(shortTime(seconds))
+    if (seconds >= SHORT) setPlaying(false, false)
+  } else if (playing) {
     jump(t + dt * pace(t))
     if (t >= END) setPlaying(false)
   } else {
@@ -106,10 +141,21 @@ function frame(ms) {
 }
 
 play.onclick = () => {
-  if (!playing && t >= END - 0.05) jump(START)
+  const on = !playing || short
+  if (on && t >= END - 0.05) jump(START)
   put = scrollY
-  setPlaying(!playing)
+  setPlaying(on, false)
 }
+
+// It starts from the beginning, or goes on where it was paused.
+const playShort = () => {
+  if (!short) {
+    seconds = 0
+    jump(START)
+  }
+  setPlaying(!(playing && short), true)
+}
+shortPlay.onclick = playShort
 
 for (const event of ['wheel', 'touchmove'])
   addEventListener(event, () => playing && setPlaying(false), { passive: true })
@@ -126,7 +172,7 @@ for (const c of chapters)
     const box = c.bar.getBoundingClientRect()
     // A click on the bar itself goes to that point of the chapter. A key press has no place, so it goes to the start.
     if (e.detail && e.clientY > box.top - 3)
-      jump(filmTime(realTime(c.from) + (realTime(c.to) - realTime(c.from)) * clamp((e.clientX - box.left) / box.width)))
+      goTo(filmTime(realTime(c.from) + (realTime(c.to) - realTime(c.from)) * clamp((e.clientX - box.left) / box.width)))
     else openCaption(captions.find((x) => '#' + x.el.id == c.el.hash))
   }
 
@@ -134,6 +180,7 @@ for (const c of chapters)
 const openHash = () => {
   const c = captions.find((x) => '#' + x.el.id == location.hash)
   if (c) openCaption(c)
+  else if (location.hash == '#in-one-minute') playShort()
   else if (location.hash == '#for-engineers') byId('for-engineers').scrollIntoView()
 }
 
@@ -142,7 +189,7 @@ addEventListener('hashchange', openHash)
 // Reaching a link with the Tab key brings its caption on screen.
 byId('captions').addEventListener('focusin', (e) => {
   const c = captions.find((x) => x.el.contains(e.target))
-  if (c.shown < 1) jump(Math.min(c.to - 0.5, END))
+  if (c.shown < 1) goTo(c.to > END ? END : filmTime(realTime(c.to) - 0.5))
 })
 
 runway.style.height = `calc(${LENGTH * PX}px + 100vh)`

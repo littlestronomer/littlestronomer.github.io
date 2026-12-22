@@ -4,9 +4,10 @@ import {
   bigPocket, filmGlass, ghost, GHOST_BLUES, ourLetter, pocket, runner, spark, tradePose,
 } from './drawings.js'
 import {
-  calm, cam, centerX, clamp, cosYaw, ease, g, H, horizonY, poly, RAD, ramp, rand, sinYaw, stand, toCamera, W,
+  calm, cam, centerX, clamp, cosYaw, ease, g, H, horizonY, onRoad, poly, RAD, ramp, rand, sinYaw, stand, toCamera, W,
   wall, wide,
 } from './engine.js'
+import { fighting } from './fight.js'
 import { behind, dash } from './opening.js'
 import { GOLD } from './palette.js'
 import { BREAK_END, BREAK_START, PLACE, roadAt, TITLE, yawAt } from './road.js'
@@ -45,6 +46,7 @@ export const inGlass = (k, a) => {
 
 // Our order, and the one who carries it: it rides in a pocket, and comes out when it has something to do.
 export function messenger({ t, n, bw }, stops) {
+  if (fighting(t)) return
   const held = t >= 43.5 && t < 50.3
   const landed = ease(ramp(t, 172.4, 173.8))
   const deg = ((-yawAt(t) % 360) + 360) % 360
@@ -120,18 +122,20 @@ export function messenger({ t, n, bw }, stops) {
         const z = pk.z - i * (8 + v * 22) - 6
         const k = 1 - i / (N + 1)
         if ((z > roadAt(4) || t < TITLE) && n - z < RAD - 40 + 400 * Math.abs(sinYaw))
-          for (let j = 0; j < 2; j++)
+          for (let j = 0; j < 2; j++) {
+            const [a, b] = onRoad(nx + (rand(i + j * 9) - 0.5) * 14, z)
             stand(
               spark(['#ffe98a', GOLD, '#ff9a3d', '#6fb7ff'][Math.min(3, Math.floor((i / N) * 4))]),
-              nx + (rand(i + j * 9) - 0.5) * 14,
+              a,
               8 + up + rand(i + j * 31) * 14,
-              z,
+              b,
               1.2 + 2.2 * k,
               {
                 key: RAD + 20 + i,
                 a: (0.35 + 0.6 * k) * (0.15 + 0.7 * side) * (1 - landed) * (still ? 1 - ramp(t, 30.3, 30.8) : 1),
               },
             )
+          }
       }
     const T =
       landed > 0.6 || (t > -26.6 && t < -21.4)
@@ -147,9 +151,10 @@ export function messenger({ t, n, bw }, stops) {
         const zz = nzz - i * (23 + v * 8)
         const e = fast * flat * (0.85 - 0.13 * i)
         const gl = Math.max(1 - ramp(t, 97.6, 98.4), ramp(t, 124, 124.6) * (1 - ramp(t, 129.8, 130.4)))
-        stand(ghost(G, 'side' + s, GHOST_BLUES[i - 1]), nx, 0, zz, 1, { flip: fl, key: RAD + 8 + i, a: e })
+        const [a, b] = onRoad(nx, zz)
+        stand(ghost(G, 'side' + s, GHOST_BLUES[i - 1]), a, 0, b, 1, { flip: fl, key: RAD + 8 + i, a: e })
         if (gl > 0)
-          wall(nx, zz - (fl ? -17 : 17), nx, zz + (fl ? -17 : 17), -1, 60, filmGlass(), {
+          wall(...onRoad(nx, zz - (fl ? -17 : 17)), ...onRoad(nx, zz + (fl ? -17 : 17)), -1, 60, filmGlass(), {
             key: RAD + 7.5 + i,
             a: gl * fast * flat * (1 - 0.12 * i),
           })

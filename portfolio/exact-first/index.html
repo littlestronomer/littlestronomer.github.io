@@ -37,6 +37,7 @@
 
         <header class="bar">
           <button id="play" type="button">Play</button>
+          <button id="short" type="button">1-min<span>ute version</span></button>
           <nav id="chapters" aria-label="Chapters">
             <a href="#exact-first-then-fast"><span>The question</span><i></i></a>
             <a href="#follow-one-order"><span>One order</span><i></i></a>
@@ -244,6 +245,12 @@
             </p>
           </section>
 
+          <section id="time-to-spare" data-from="136.921" data-to="137.07">
+            <h2>Time to spare</h2>
+            <p>One run each, same market, same PC. Ours is done. ABIDES is at 0.05%.</p>
+            <p class="detail">1.17 million rows: 32 milliseconds against one minute</p>
+          </section>
+
           <section id="drawn-to-scale" data-from="143.5" data-to="151.1">
             <h2>Drawn to scale</h2>
             <p>Both bars start at the white line. Blue is our run: 32 milliseconds. Orange is ABIDES: one minute.</p>
@@ -299,6 +306,31 @@
             </p>
           </section>
         </main>
+
+        <!-- What the one-minute version says (short.js). The last caption above is its last one too. -->
+        <div id="short-captions" aria-hidden="true">
+          <section data-from="-26.2" data-to="-20.6">
+            <p>A stock market simulator, up to 1,900× faster than the original.</p>
+          </section>
+          <section data-from="-3" data-to="2.1">
+            <p>The original, ABIDES, takes about 23 hours for one trading day.</p>
+          </section>
+          <section data-from="40.3" data-to="48">
+            <p>The contest: make it faster and change nothing. One swap ruins it.</p>
+          </section>
+          <section data-from="83.2" data-to="86.9">
+            <p>Exact first: in 100 new markets, every trade matched.</p>
+          </section>
+          <section data-from="92.7" data-to="97">
+            <p>Then fast: the same rules, a new engine.</p>
+          </section>
+          <section data-from="136.918" data-to="137.075">
+            <p>One run each. Ours is done, and ABIDES is at 0.05%.</p>
+          </section>
+          <section data-from="143.4" data-to="151">
+            <p>Drawn to scale: blue is our run, orange is ABIDES.</p>
+          </section>
+        </div>
       </div>
     </div>
 

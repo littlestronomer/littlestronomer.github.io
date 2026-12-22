@@ -1,7 +1,7 @@
 /* When everything happens. The film has its own time, t, from START to END, and the camera is planned in it. On the page
    that time runs slower or faster, so that each caption stays long enough to be read. */
 import { clamp } from './engine.js'
-import { DISTANCE, END, START, TITLE } from './road.js'
+import { DISTANCE, END, FIGHT, FIGHT_END, FIGHT_SECONDS, START, TITLE } from './road.js'
 
 // The captions are in index.html, each with the film times it is shown between.
 export const captions = [...document.querySelectorAll('#captions section')].map((el) => ({
@@ -22,22 +22,34 @@ const PACE = [
 ]
 
 for (const { el, from, to } of captions) {
-  if (to > END) continue
+  if (to > END || (from >= FIGHT && to <= FIGHT_END)) continue
   const count =
     letters(el.querySelector('h1, h2')) + letters(el.querySelector('p')) + letters(el.querySelector('.detail')) / 2
   const v = clamp((to - from) / Math.max(3, count / 17 + 0.8), 0.42, 1.5)
   PACE.push([from + 0.4, v], [to - 0.4, v])
 }
 
-PACE.sort((a, b) => a[0] - b[0])
-
-export const pace = (t) => {
-  let i = 0
-  while (i < PACE.length - 2 && t > PACE[i + 1][0]) i++
-  const [a, x] = PACE[i]
-  const [b, y] = PACE[i + 1]
-  return x + (y - x) * clamp((t - a) / (b - a))
+const follow = (keys) => {
+  keys.sort((a, b) => a[0] - b[0])
+  return (t) => {
+    let i = 0
+    while (i < keys.length - 2 && t > keys[i + 1][0]) i++
+    const [a, x] = keys[i]
+    const [b, y] = keys[i + 1]
+    return x + (y - x) * clamp((t - a) / (b - a))
+  }
 }
+
+// The legs run at this pace. The film itself almost stops for the fight.
+const running = follow([...PACE])
+const slow = (FIGHT_END - FIGHT) / FIGHT_SECONDS
+export const pace = follow([
+  ...PACE,
+  [FIGHT - 0.12, running(FIGHT - 0.12)],
+  [FIGHT, slow],
+  [FIGHT_END, slow],
+  [FIGHT_END + 0.12, 1],
+])
 
 // Real seconds since the start, for every fiftieth of a second of film.
 const REAL = [0]
@@ -65,7 +77,7 @@ export const filmTime = (s) => {
 const STEPS = [0]
 for (let i = 1; i <= (END - START) * 100; i++) {
   const v = (DISTANCE[i] - DISTANCE[i - 1]) * 100
-  const s = pace(START + i / 100)
+  const s = running(START + i / 100)
   STEPS[i] = STEPS[i - 1] + (v < 2 ? 0 : Math.min(14, 4 + (v * s) / 18)) / 100 / s
 }
 

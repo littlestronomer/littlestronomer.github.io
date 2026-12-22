@@ -431,7 +431,8 @@ function punch(b) {
   return [X(x0), Y(y0), FIGURE * k * zoom]
 }
 
-// The camera whips after what is left: slabs of light and shadow with torn edges.
+// The camera whips after what is left: slabs of light and shadow with torn edges. They cross the whole picture many
+// times a second, so they are all about as dark as each other: anything brighter would flash.
 export function smear(seconds) {
   measure()
   const b = seconds + BEAT.behind
@@ -439,13 +440,13 @@ export function smear(seconds) {
   if (p <= 0 || p >= 1) return
   const open = ease(ramp(p, 0.55, 1))
   const rush = (1 - Math.pow(1 - p, 2.2)) * W * 3.4
-  const SH = ['#d8cbbd', '#b8a99b', '#e9dfd3', '#8f8279', '#cbbcae', '#5d545a', '#ddd0c2', '#a3958a']
+  const SH = ['#8c7566', '#7a6660', '#9a7f69', '#6c5a5c', '#877065', '#5f5058', '#937a68', '#746160']
   for (let y = 0; y < H; y++) {
     const edge = rand(y >> 1, 3) * W * 0.07
     const cutx = W * (1 - open * 1.5) + (y / H - 0.5) * W * 0.5 + edge
     if (cutx <= 0) continue
     const m = Math.round(Math.min(W, cutx))
-    g.fillStyle = '#cfc2b5'
+    g.fillStyle = '#826d63'
     g.fillRect(0, y, m, 1)
     for (let k = 0; k < 13; k++) {
       const w = W * (0.22 + rand(k + 3) * 0.4)

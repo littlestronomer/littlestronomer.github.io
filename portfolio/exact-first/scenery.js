@@ -184,6 +184,8 @@ const FLOORS = [
         1 + rand(i + 2) * 3,
         30 + rand(i + 8) * 90,
       )
+    // The lanes of a running track: a long line shows a bend better than short ones.
+    for (let i = -3; i < 3; i++) box(q, '#3f7cf0', 279 + i * 48, 0, 3, 128)
   },
   (q) => {
     box(q, '#a88468', 0, 0, 512, 128)

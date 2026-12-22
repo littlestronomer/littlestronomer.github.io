@@ -28,7 +28,7 @@ p { margin: 0; text-wrap: balance; }
 code { font: 500 0.94em ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .detail { margin-top: 0.3em; color: var(--blue); font-size: 0.84em; line-height: 1.4; }
-.links a, #play {
+.links a, .bar button {
   display: inline-block;
   border: 0;
   background: var(--gold);
@@ -39,11 +39,11 @@ code { font: 500 0.94em ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monos
   cursor: pointer;
 }
 .links a { margin: 0.35em 0.4em 0; padding: 0.35em 0.8em 0.45em; }
-.links a:hover, #play:hover { background: #fff; }
+.links a:hover, .bar button:hover { background: #fff; }
 .film .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Without JavaScript: an ordinary page. */
-html:not(.film) :is(#picture, #play, .hint, #chapters i) { display: none; }
+html:not(.film) :is(#picture, button, .hint, #chapters i, #short-captions) { display: none; }
 html:not(.film) .stage { max-width: 44rem; margin: auto; padding: 1.5rem 1.25rem 4rem; }
 html:not(.film) .bar { margin-bottom: 2rem; }
 html:not(.film) :is(#chapters, .bar) { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; }
@@ -54,7 +54,8 @@ html:not(.film) section { margin-top: 1.6rem; }
 .film .stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: clip; }
 #picture { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
 
-.film #captions { font-size: max(0.84rem, min(1rem, 2vh), 1.7vh); }
+.film :is(#captions, #short-captions) { font-size: max(0.84rem, min(1rem, 2vh), 1.7vh); }
+.film #short-captions p { padding: 0.3em 0; font-size: 1.25em; line-height: 1.4; }
 .film section {
   /* Fixed, so that the browser never scrolls to a caption by itself; main.js does that. */
   position: fixed;
@@ -72,8 +73,8 @@ html:not(.film) section { margin-top: 1.6rem; }
   pointer-events: none;
 }
 .film section.on { pointer-events: auto; }
-.film section:first-child { opacity: 1; }
-.ending section:last-child { position: absolute; }
+.film #captions section:first-child { opacity: 1; }
+.ending #captions section:last-child { position: absolute; }
 /* What it says is painted in the picture, so there is no box around it, only around the hint. */
 .film .painted { padding: 0; border: 0; background: none; }
 .film .hint {
@@ -96,7 +97,12 @@ html:not(.film) section { margin-top: 1.6rem; }
   padding: 9px 18px 11px;
   background: #050507;
 }
-#play { min-width: 84px; padding: 4px 14px 6px; font: 500 max(1rem, 1.7vh) / 1.2 var(--pixel); }
+.bar button { min-width: calc(3.2em + 33px); padding: 4px 14px 6px; font: 500 max(1rem, 1.7vh) / 1.2 var(--pixel); }
+/* As wide with the word Pause on it. */
+#short { min-width: 10.2em; }
+/* The quieter of the two, until it is the one that plays. */
+.bar button#short, .short .bar button#play { background: #4a4220; color: var(--gold); }
+.bar button#short:hover, .short .bar button#play:hover, .short .bar button#short { background: var(--gold); color: var(--ink); }
 .film #chapters { position: relative; display: flex; flex: 1; gap: max(5px, 0.5em); min-width: 0; }
 .film .bar a { color: var(--dim); font: 500 max(0.82rem, 1.45vh) / 1 var(--pixel); text-decoration: none; white-space: nowrap; }
 .film .bar a:hover, .film #chapters .on { color: var(--gold); }
@@ -181,15 +187,26 @@ pre {
   .hint { animation: nod 1.6s steps(4) infinite; }
   @keyframes nod { 50% { transform: translateY(4px); } }
 }
+@media (max-width: 1100px) {
+  #short { min-width: calc(3.2em + 33px); }
+  #short span { display: none; }
+}
 @media (max-width: 1000px) {
   .film .engineers { display: none; }
 }
-/* On a phone only the name of the current chapter is written out, above the whole row. */
+/* In a narrow window only the name of the current chapter is written out, above the whole row. */
+@media (max-width: 900px) {
+  .film #chapters { height: 28px; }
+  .film #chapters a { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+  .film #chapters span { display: none; }
+  .film #chapters .on span { position: absolute; bottom: 7px; left: 0; display: block; }
+}
 @media (max-width: 760px) {
   body { font-size: 1rem; }
-  .film #captions { font-size: 1rem; }
+  .film :is(#captions, #short-captions) { font-size: 1rem; }
+  .film .bar { gap: 10px; padding-inline: 14px; }
+  .bar button, #short { min-width: 68px; padding-inline: 9px; }
   .film section { bottom: 66px; padding: 8px 12px 10px; }
-  .film #chapters { height: 28px; }
   .page { padding: 2.5rem 1.1rem 4rem; }
   .steps li { grid-template-columns: 1fr; gap: 0.3rem; }
   /* Each row of the table becomes a block, with the column names inside it. */
@@ -200,9 +217,9 @@ pre {
   tbody td { padding: 0 0.7rem 0 0; }
   tbody td::before { color: var(--dim); font-size: 0.85rem; content: attr(data-label); }
   tbody .code { grid-column: 1 / -1; padding-top: 0.5rem; }
-  .film #chapters a { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
-  .film #chapters span { display: none; }
-  .film #chapters .on span { position: absolute; bottom: 7px; left: 0; display: block; }
+}
+@media (max-width: 340px) {
+  .film .bar { gap: 7px; padding-inline: 8px; }
 }
 /* A phone held sideways: keep the first caption low, so the runner can be seen. */
 @media (max-height: 480px) {
