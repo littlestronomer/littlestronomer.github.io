@@ -1,0 +1,210 @@
+/* Pixelify Sans with clearer digits and a few letters redrawn (scripts/make_exact_first_assets.py). */
+@font-face {
+  font-family: 'Abides Pixel';
+  src: url('./AbidesPixel.woff2') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --pixel: 'Abides Pixel', 'Courier New', monospace;
+  --night: #07070f;
+  --panel: #08080c;
+  --panel-line: #2b2b3a;
+  --text: #f1efe8;
+  --dim: #a5a298;
+  --gold: #f0d040;
+  --blue: #8fd4ff;
+  --ink: #111111;
+}
+* { box-sizing: border-box; font-variant-ligatures: none; }
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--text);
+  font: 400 1.12rem/1.5 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+}
+h1, h2 { margin: 0 0 3px; color: var(--gold); font: 400 1.42em/1.2 var(--pixel); text-wrap: balance; }
+p { margin: 0; text-wrap: balance; }
+code { font: 500 0.94em ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.detail { margin-top: 0.3em; color: var(--blue); font-size: 0.84em; line-height: 1.4; }
+.links a, #play {
+  display: inline-block;
+  border: 0;
+  background: var(--gold);
+  color: var(--ink);
+  font: 400 1.05em/1 var(--pixel);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.links a { margin: 0.35em 0.4em 0; padding: 0.35em 0.8em 0.45em; }
+.links a:hover, #play:hover { background: #fff; }
+.film .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Without JavaScript: an ordinary page. */
+html:not(.film) :is(#picture, #play, .hint, #chapters i) { display: none; }
+html:not(.film) .stage { max-width: 44rem; margin: auto; padding: 1.5rem 1.25rem 4rem; }
+html:not(.film) .bar { margin-bottom: 2rem; }
+html:not(.film) :is(#chapters, .bar) { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; }
+html:not(.film) .bar a { color: var(--blue); }
+html:not(.film) section { margin-top: 1.6rem; }
+
+/* The film: the runway is as tall as the film is long, and the stage stays on screen while it scrolls by. */
+.film .stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: clip; }
+#picture { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
+
+.film #captions { font-size: max(0.84rem, min(1rem, 2vh), 1.7vh); }
+.film section {
+  /* Fixed, so that the browser never scrolls to a caption by itself; main.js does that. */
+  position: fixed;
+  right: 0;
+  bottom: max(58px, 29px + 3.13vh);
+  left: 0;
+  width: min(44em, calc(100vw - 28px));
+  margin: auto;
+  padding: 0.5em 1.1em 0.65em;
+  border: 3px solid var(--panel-line);
+  background: var(--panel);
+  text-align: center;
+  /* Captions that are not on screen stay in the page for screen readers. */
+  opacity: 0;
+  pointer-events: none;
+}
+.film section.on { pointer-events: auto; }
+.film section:first-child { opacity: 1; }
+.ending section:last-child { position: absolute; }
+/* What it says is painted in the picture, so there is no box around it, only around the hint. */
+.film .painted { padding: 0; border: 0; background: none; }
+.film .hint {
+  display: inline-block;
+  padding: 0.5em 0.9em 0.65em;
+  border: 3px solid var(--panel-line);
+  background: var(--panel);
+  color: var(--gold);
+  font: 400 1.2em/1 var(--pixel);
+}
+
+.film .bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 9px 18px 11px;
+  background: #050507;
+}
+#play { min-width: 84px; padding: 4px 14px 6px; font: 500 max(1rem, 1.7vh) / 1.2 var(--pixel); }
+.film #chapters { position: relative; display: flex; flex: 1; gap: max(5px, 0.5em); min-width: 0; }
+.film .bar a { color: var(--dim); font: 500 max(0.82rem, 1.45vh) / 1 var(--pixel); text-decoration: none; white-space: nowrap; }
+.film .bar a:hover, .film #chapters .on { color: var(--gold); }
+.film #chapters a { flex: 1 1 0; min-width: max-content; }
+.film #chapters span { display: block; padding-bottom: 5px; }
+/* How much of a chapter has been played. */
+.film #chapters i { display: block; height: 7px; overflow: hidden; background: #34343f; }
+.film #chapters i::before {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  content: '';
+  transform: scaleX(var(--played, 0));
+  transform-origin: left;
+}
+
+/* The section below the film. */
+#for-engineers { position: relative; border-top: 3px solid var(--panel-line); background: var(--night); }
+.page { max-width: 62rem; margin: auto; padding: 3.5rem 1.5rem 5rem; }
+.page :is(p, dl, .steps) { max-width: 44rem; text-wrap: pretty; }
+.page h2 { font-size: 2.4rem; }
+.page h3 { margin: 3rem 0 0.7rem; color: var(--gold); font: 400 1.5rem/1.2 var(--pixel); }
+.page p + p { margin-top: 0.9rem; }
+.page a { color: var(--blue); }
+.page .links { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2.5rem; }
+.page .links a { margin: 0; color: var(--ink); }
+.lead { font-size: 1.25rem; }
+.fine { color: var(--dim); font-size: 0.92rem; }
+
+.steps { display: grid; gap: 0.5rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }
+.steps li {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.7rem 1rem 0.8rem;
+  border: 3px solid var(--panel-line);
+  background: var(--panel);
+}
+.steps b { color: #4fa3ff; font: 400 1.6rem/1.1 var(--pixel); }
+.steps li:first-child b { color: #ff9a3d; }
+
+/* Equal columns, so that a bar means the same in each. */
+table { width: 100%; margin: 1.2rem 0; border-collapse: collapse; table-layout: fixed; }
+thead th:first-child { width: 42%; }
+thead th {
+  padding: 0 1rem 0.5rem 0;
+  color: var(--dim);
+  font-size: 0.92rem;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: bottom;
+}
+tbody tr { border-top: 2px solid var(--panel-line); }
+tbody :is(th, td) { padding: 0.8rem 1rem 0.9rem 0; text-align: left; vertical-align: top; }
+tbody th { font-weight: 700; }
+tbody small { display: block; color: var(--dim); font-size: 0.92rem; font-weight: 400; }
+/* The extra time, as a number with a bar under it. */
+.extra { display: block; font-variant-numeric: tabular-nums; }
+.extra::after {
+  display: block;
+  width: calc(var(--extra) * 100%);
+  height: 10px;
+  margin-top: 5px;
+  background: #4fa3ff;
+  content: '';
+}
+
+dt { margin-top: 1.1rem; font-weight: 700; }
+dd { margin: 0; }
+pre {
+  margin: 1rem 0;
+  padding: 1rem 1.2rem;
+  border: 3px solid var(--panel-line);
+  background: var(--panel);
+  font-size: 0.98rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hint { animation: nod 1.6s steps(4) infinite; }
+  @keyframes nod { 50% { transform: translateY(4px); } }
+}
+@media (max-width: 1000px) {
+  .film .engineers { display: none; }
+}
+/* On a phone only the name of the current chapter is written out, above the whole row. */
+@media (max-width: 760px) {
+  body { font-size: 1rem; }
+  .film #captions { font-size: 1rem; }
+  .film section { bottom: 66px; padding: 8px 12px 10px; }
+  .film #chapters { height: 28px; }
+  .page { padding: 2.5rem 1.1rem 4rem; }
+  .steps li { grid-template-columns: 1fr; gap: 0.3rem; }
+  /* Each row of the table becomes a block, with the column names inside it. */
+  thead { display: none; }
+  :is(table, tbody, tbody th) { display: block; }
+  tbody tr { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0.9rem 0; }
+  tbody th { grid-column: 1 / -1; padding: 0 0 0.5rem; }
+  tbody td { padding: 0 0.7rem 0 0; }
+  tbody td::before { color: var(--dim); font-size: 0.85rem; content: attr(data-label); }
+  tbody .code { grid-column: 1 / -1; padding-top: 0.5rem; }
+  .film #chapters a { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+  .film #chapters span { display: none; }
+  .film #chapters .on span { position: absolute; bottom: 7px; left: 0; display: block; }
+}
+/* A phone held sideways: keep the first caption low, so the runner can be seen. */
+@media (max-height: 480px) {
+  .film #exact-first-then-fast { padding: 6px 12px 8px; }
+}

@@ -76,6 +76,9 @@ export function HelloNote() {
       </p>
       <ul className="note-highlights">
         <li>
+          <strong>1st of 55 teams</strong> in Track 3 of Agenthon 2026
+        </li>
+        <li>
           <strong>1st place</strong> at the KKB Hackathon, 2026
         </li>
         <li>
@@ -126,11 +129,16 @@ export function PapersNote() {
       <h3>Exact First, Then Fast: An Event-for-Event C++ Rebuild of the Agenthon ABIDES Market</h3>
       <p className="note-meta">
         Accepted as a poster at Agenthon 2026: Verifiable AI for Quantitative Finance, a NeurIPS 2026
-        workshop in Atlanta, December 12, 2026. Written with co-authors.
+        workshop in Atlanta, December 12, 2026. Written with Muhammed Faruk Aytin and Muhammed Rüşen
+        Birben.
       </p>
       <p>
         We rebuilt the Agenthon ABIDES market in C++ to match the original event for event, and only
-        then made it fast.
+        then made it fast. The result is Flash-ABIDES.
+      </p>
+      <p className="note-links">
+        <a href="/exact-first/">See how it works</a>
+        <a href="https://github.com/Mfaytinn/flash-abides">Code</a>
       </p>
     </article>
   )
@@ -162,6 +170,16 @@ export function BuiltNote() {
   return (
     <article className="note note-built" id="note-built" tabIndex={-1} aria-labelledby="note-built-title">
       <h2 id="note-built-title">Things I&apos;ve built</h2>
+      <h3>Flash-ABIDES</h3>
+      <p>
+        A stock market simulator that gives exactly the same result as the original, ABIDES, and runs
+        up to 1,900 times faster. Built with two teammates, it took 1st place in Track 3 of Agenthon
+        2026.
+      </p>
+      <p className="note-links">
+        <a href="/exact-first/">See how it works</a>
+        <a href="https://github.com/Mfaytinn/flash-abides">Code</a>
+      </p>
       <h3>A data agent for Turkish finance</h3>
       <p>
         An agent with 45 tools that answers questions about the Turkish economy from 13 million rows
@@ -217,6 +235,12 @@ export function AwardsNote() {
   return (
     <article className="note note-awards" id="note-awards" tabIndex={-1} aria-labelledby="note-awards-title">
       <h2 id="note-awards-title">Competitions</h2>
+      <h3>1st place</h3>
+      <p className="note-meta">Agenthon 2026, Track 3, 1st of 55 teams, as team “recently rejected”</p>
+      <p>
+        Flash-ABIDES, a faster market simulator, with Muhammed Faruk Aytin and Muhammed Rüşen Birben.{' '}
+        <a href="/exact-first/">See the project</a>
+      </p>
       <h3>1st place</h3>
       <p className="note-meta">KKB Hackathon: Agentic Data Analytics, 2026</p>
       <p>
