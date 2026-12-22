@@ -7,7 +7,8 @@ from scipy import ndimage as nd
 from scipy.cluster.vq import kmeans2
 PAL=json.load(open('sprites.json'))['pal']
 PAL['m']='#9a6a45' # the mouth
-MAKI={'k':'#111111','A':'#395852','B':'#25383e','C':'#63847b','D':'#3a4060','E':'#252639','F':'#fad5bc','H':'#cd9985','J':'#926a61','L':'#453338','e':'#ffffff'}
+MAKI={'k':'#111111','A':'#395852','B':'#25383e','C':'#63847b','E':'#252639','F':'#fad5bc','H':'#cd9985','J':'#926a61','L':'#453338','e':'#ffffff',
+ 'π':'#24242d','ρ':'#3b3c45','σ':'#5a4038','τ':'#c9a052','υ':'#c67e72'} # black top, trousers, belt, buckle, scars
 rgb=lambda h:[int(h[i:i+2],16) for i in (1,3,5)]
 load=lambda f:np.asarray(Image.open(f).convert('RGB')).astype(float)
 # magenta is the background; its soft rim on every edge is background too
@@ -37,7 +38,7 @@ def calm(rows,cloth):
             n=[g[j+a][i+b] for a in (-1,0,1) for b in (-1,0,1) if a or b]
             if cloth and 27<=j<=31 and g[j][i] in 'kn' and sum(c in 'wW' for c in n)>5: o[j][i]='W'; continue
             if g[j][i] in '.e' or g[j][i] in n or '.' in n: continue
-            o[j][i]=max(set(n),key=n.count)
+            o[j][i]=max(sorted(set(n),reverse=True),key=n.count)
     return [''.join(r) for r in o]
 def cut(a,box,cx,bottom,w,h,c,pal):
     x0,y0,x1,y1=box; m=np.zeros(a.shape[:2],bool); m[y0:y1,x0:x1]=biggest(nd.binary_opening(solid(a[y0:y1,x0:x1]))); return rim(calm(shrink(a,m,cx,bottom,w,h,c,pal),pal is NP))
@@ -71,10 +72,23 @@ for i in range(4): out['back%d'%i]=[''.join('Y' if j<15 and c in 'vowW' else c f
 for i in range(4): out['front%d'%i]=head(out['front%d'%i],FRONT)
 for name,x in (('open',265),('hold',467),('tuck',673),('stand',73)): out[name]=head(cut(N,(x-4,600,x+168,852),x+60,848,46,50,c,NP),SIDE)
 out['cheer']=head(cut(N,(44,884,204,1137),131,1133,36,50,c,NP),FRONT,5,0,9)
-# Maki, always facing left
+# Maki, always facing left. Her clothes are black, so below the head the dark greens of her hair become the two blacks of
+# the cloth, and the belt, three sheet pixels high, is drawn by hand: for each pose its rows, first column and pixels.
+BELT={'stand':[(32,22,'σττσσσσ'),(33,22,'σττσσσσ')],'open':[(32,22,'σττσσσσ'),(33,22,'σττσσσσσ')],'hold':[(32,22,'σττσσσσ'),(33,22,'σττσσσσσ')],'tuck':[(32,22,'σττσσσσσ'),(33,22,'σττσσσσσ')],
+ 'run0':[(32,21,'σσσσ'),(33,17,'σττσσσσσ'),(34,17,'σττσσ')],'run1':[(35,17,'ττσσσσσσ'),(36,17,'ττσσσσσσ')],'run2':[(33,21,'σσσσ'),(34,18,'ττσσσσσ'),(35,18,'ττσσσ')],'run3':[(31,20,'σσσσ'),(32,16,'σττσσσσσ'),(33,17,'ττσσ')]}
+def dress(rows,name,dy=0):
+    belt=BELT[name]; waist=belt[-1][0]; g=[list(r) for r in rows]
+    for j in range(22+dy,len(g)):
+        for i,c in enumerate(g[j]):
+            if c in 'ABC': g[j][i]='ρ'
+            if c=='E': g[j][i]='π' if j<waist else 'ρ'
+            if c in 'σL' and j<waist: g[j][i]='H' if c=='σ' else 'π'
+            if c=='J' and j==waist+1 and 21<i<27: g[j][i]='π'
+    for j,x,t in belt: g[j][x:x+len(t)]=t
+    return [''.join(r) for r in g]
 M=load('maki-sheet.webp'); c=5.9
-for name,x in (('stand',301),('open',605),('hold',907),('tuck',1197)): out['maki-'+name]=head(cut(M,(x-212,406,x+4,711),x-78,707,52,51,c,MAKI),SHE)
-for i,x in enumerate((282,582,880,1180)): out['maki-run%d'%i]=head(cut(M,(x-160,62,x+44,360),x-60,354,38,50,c,MAKI),SHE,-10,2-i%2)
+for name,x in (('stand',301),('open',605),('hold',907),('tuck',1197)): out['maki-'+name]=head(dress(cut(M,(x-212,406,x+4,711),x-78,707,52,51,c,MAKI),name),SHE)
+for i,x in enumerate((282,582,880,1180)): out['maki-run%d'%i]=head(dress(cut(M,(x-160,62,x+44,360),x-60,354,38,50,c,MAKI),'run%d'%i,2-i%2),SHE,-10,2-i%2)
 # The traders sit on an exact grid of 5.25 pixels, so every one of their own pixels is taken as it is.
 T=load('traders-sheet.webp'); g=5.25; m=solid(T); W,H=256,144; px=np.zeros((H,W,3)); on=np.zeros((H,W),bool)
 for j in range(H):
@@ -86,6 +100,7 @@ for r,(y1,up) in enumerate(((68,0),(130,1))):
     for i in range(6):
         cx=41+35*i; k=np.bincount(lb[y1-20:y1-4,cx-5:cx+5].ravel(),minlength=2); k[0]=0; mine=lb==k.argmax()
         out['trader%d%d'%(i,up)]=rim([''.join(grid[j,q] if mine[j,q] else '.' for q in range(cx-19,cx+19)) for j in range(y1-53,y1)]) # the sheet's own rim is tinted by the magenta
+for name,j,i,ch in [['back0',33,4,'S'],['open',23,27,'s'],['open',37,15,'k'],['open',46,28,'k'],['cheer',33,25,'W']]: out[name][j]=out[name][j][:i]+ch+out[name][j][i+1:] # ties, as they were first cut
 json.dump({'pal':{**MAKI,**TP,'m':PAL['m']},'art':out},open('camera-src/art.json','w'),ensure_ascii=False,separators=(',',':'))
 if len(sys.argv)>1:
     pal={**PAL,**MAKI,**TP}; old=json.load(open('film-src/cut.json'))['runM']; first=json.load(open('sprites.json'))['sprites']; z=6; im=Image.new('RGB',(1960,1760),'#6a6496'); x=y=6
