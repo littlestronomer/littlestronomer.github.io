@@ -1,11 +1,11 @@
 import { board, bookDraw, heapDraw, turn, writeDraw } from './boards.js'
 import { steps } from './clock.js'
-import { abidesGlass, clone, mail, plate, runner, spark, tag } from './drawings.js'
+import { abides, abidesGlass, HIS, mail, plate, runner, spark, tag } from './drawings.js'
 import {
-  block, cam, cosYaw, ease, horizonY, RAD, ramp, rand, sinYaw, stand, toCamera, W, wall, wide,
+  block, cam, cosYaw, ease, horizonY, onRoad, RAD, ramp, rand, sinYaw, stand, toCamera, W, wall, wide,
 } from './engine.js'
 import { GOLD, WHITE } from './palette.js'
-import { BREAK_START, near, PLACE, roadAt } from './road.js'
+import { BREAK_START, FIGHT, FIGHT_END, near, PLACE, roadAt } from './road.js'
 import { say } from './signs.js'
 
 // Then fast: the five things that make the new engine quick. It tells the messenger where the order goes in each.
@@ -20,23 +20,23 @@ export function speed({ t, n, bw, drop }) {
       const x = s * (120 + rand(i + 7) * 90)
       if (z + l < PLACE.glass)
         wall(
-          x,
-          z,
-          x,
-          z + l,
+          ...onRoad(x, z),
+          ...onRoad(x, z + l),
           y,
           y + 1.5 + rand(i) * 2.5,
           spark(['#d5eeff', '#6fb7ff', '#3f86ff', '#2f69e6', '#1f49c4'][i % 5]),
-          t > 98 && t < 137.2 ? { key: Math.max(toCamera(x, z + l / 2)[1], RAD + 70) } : {},
+          t > 98 && t < 137.2 ? { key: Math.max(toCamera(...onRoad(x, z + l / 2))[1], RAD + 70) } : {},
         )
     }
     {
+      // The old engine starts beside us, and falls behind.
       const a = ramp(t, 93, 93.5) * (1 - ramp(t, 97, 97.3))
       const lag = 600 * Math.pow(ramp(t, 93.4, 97.3), 1.7)
       if (a > 0) {
         const s = Math.floor(steps(t) - ramp(t, 94.1, 97) * 9 + 40) % 4
-        stand(clone('side', s, 'o'), -34, s % 2 ? 2 : 0, n + 20 - lag, 1, { a })
-        stand(tag('ABIDES', '#ffc894'), -34, 58, n + 20 - lag, 0.62, { a })
+        const [x, z] = onRoad(-34, n + 20 - lag)
+        stand(abides('run' + s), x, 0, z, HIS, { a })
+        stand(tag('ABIDES', '#ffc894'), x, 60, z, 0.62, { a })
       }
     }
     say(t, 95.4, 'THEN FAST', GOLD, 42, { b: 2.2, e: 1.4 })
@@ -160,7 +160,7 @@ export function speed({ t, n, bw, drop }) {
       writeDraw,
     )
     // f. the book
-    stops.book = board(t, 'book', 130.4, 137.1, 133.8, bw, wide ? 110 : 134, wide ? 4 : 60 - drop * 0.58, bookDraw)
+    stops.book = board(t, 'book', 130.4, FIGHT, 133.8, bw, wide ? 110 : 134, wide ? 4 : 60 - drop * 0.58, bookDraw)
     if (t > 121.3 && t < BREAK_START)
       for (let i = 0; i < 46; i++) {
         const z = roadAt(123.6) + i * 40
@@ -176,20 +176,22 @@ export function speed({ t, n, bw, drop }) {
               lit ? 16 : 3,
               lit ? ['#d5eeff', '#4fa3ff', '#2f69e6'] : ['#12349a', '#0b2272', '#081a5c'],
             )
-            if (lit && (i & 1) == x > 0)
-              stand(tag('+' + (40 + Math.floor(rand(i, x) * 60)), '#d5eeff'), x, 20, z + 11, 0.8, {
+            if (lit && (i & 1) == x > 0) {
+              const [a, b] = onRoad(x, z + 11)
+              stand(tag('+' + (40 + Math.floor(rand(i, x) * 60)), '#d5eeff'), a, 20, b, 0.8, {
                 whole: 1,
-                a: ramp(toCamera(x, z + 11)[1], 90, 150),
+                a: ramp(toCamera(a, b)[1], 90, 150),
               })
+            }
           }
         }
       }
     say(t, 127.2, '4 DRAWS AT A TIME', WHITE, wide ? 30 : 24, { b: 2.4, e: 2.2, d: 210 })
-    if (t > 136.2)
-      wall(-190, PLACE.glass, 190, PLACE.glass, 0, 200, abidesGlass(), { a: Math.ceil(ramp(t, 136.2, 137) * 6) / 6 })
-    if (t > 136.5 && n < PLACE.glass - 1)
+    // Before this the glass grows in fight.js.
+    if (t >= FIGHT_END) wall(-190, PLACE.glass, 190, PLACE.glass, 0, 200, abidesGlass())
+    if (t >= FIGHT_END && n < PLACE.glass - 1)
       stand(runner('front', Math.floor(steps(t)) % 4), 0, 0, 2 * PLACE.glass - n, 1, {
-        a: 0.5 * ramp(t, 136.6, 137.1),
+        a: 0.5 * ramp(t, FIGHT_END, FIGHT_END + 0.15),
         nofog: 1,
         key: toCamera(0, PLACE.glass)[1] - 1,
       })

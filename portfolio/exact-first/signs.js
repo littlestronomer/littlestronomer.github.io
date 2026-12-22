@@ -1,6 +1,6 @@
 /* Signs: each stands in the world, turned to face the camera as it will be at time ts. */
 import {
-  along, cam, centerX, clamp, cosYaw, DEG, F, H, horizonY, once, RAD, ramp, sinYaw, stand, toCamera, W, wall,
+  along, cam, centerX, clamp, cosYaw, DEG, F, H, horizonY, once, onRoad, RAD, ramp, sinYaw, stand, toCamera, W, wall,
   wide, word,
 } from './engine.js'
 import { HEIGHT, roadAt, yawAt } from './road.js'
@@ -40,8 +40,7 @@ export function sign(ts, tex, y, h, o = {}) {
   const w = ((o.w || (tex.width * h) / tex.height) * n) / 2
   const d = o.d ?? 170
   const s = (o.s || 0) * n
-  const x = p.sn * d + p.cs * s
-  const z = p.z + p.cs * d - p.sn * s
+  const [x, z] = onRoad(p.sn * d + p.cs * s, p.z + p.cs * d - p.sn * s)
   let v = 1
   if (o.whole) {
     const [a, d] = toCamera(x - p.cs * w, z + p.sn * w)

@@ -459,6 +459,27 @@ export const fortyRuns = (st, k) =>
 
 export const maki = (n) => spr('maki-' + n)
 
+// ABIDES as a person. He is drawn twice as fine as the others, so he stands at half their scale: at the
+// camera's own distance one pixel of the drawing is one of the picture.
+export const abides = (n) => spr('abides-' + n)
+export const HIS = 0.5
+
+// Running away from us: one leg up, both down, the other one up.
+export const abidesAway = (st) =>
+  once('away' + st, () => {
+    const T = abides('back0')
+    const w = T.width
+    const h = T.height
+    const [mid, hip] = [41, 74]
+    return canvas(w, h, (q) => {
+      const low = st % 2 ? 0 : 2
+      const leg = (x, l, up) => q.drawImage(T, x, hip, l, h - hip, x, hip + low - up, l, h - hip)
+      leg(0, mid, st == 0 ? 11 : 0)
+      leg(mid, w - mid, st == 2 ? 11 : 0)
+      q.drawImage(T, 0, 0, w, hip + 6, 0, low, w, hip + 6)
+    })
+  })
+
 // The trade, for both: hand in the pocket, the card held out, an open hand while the cards cross, the new card held,
 // back into the pocket.
 export const tradePose = (t) =>

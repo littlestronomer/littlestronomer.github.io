@@ -1,11 +1,15 @@
 /* The camera's route. t is film time in seconds, and the tables below say, at a few moments of it, which way the camera
    looks, how high it is and how fast it travels. The places along the road are where it is at the moment they matter. */
-import { along, clamp, RAD, wide } from './engine.js'
+import { along, clamp, ease, RAD, wide } from './engine.js'
 
 export const START = -36
 // The opening ends and the title begins. The road is measured from here.
 export const TITLE = -26
 export const END = 182.8
+// Film time almost stops here, for so many seconds as they are watched, while the camera goes once around the fight.
+export const FIGHT = 136.86
+export const FIGHT_END = 137.1
+export const FIGHT_SECONDS = 11.4
 // ABIDES is frozen into glass and punched through.
 export const BREAK_START = 138
 export const BREAK_END = BREAK_START + 3.7
@@ -20,7 +24,9 @@ const YAW_WIDE = [
   [156.4, -758], [165.4, -778], [169.8, -792], [175.8, -812], [182.8, -828],
 ]
 
-const YAW_TALL = YAW_WIDE.map(([t, y]) => [t, t == 55.16 ? -338 : t == 68.74 ? -346 : y])
+// A tall window shows less to the sides, so there the camera turns to the road ahead earlier.
+const TALL = { 55.16: -338, 68.74: -346, 130.2: -658, 136: -703 }
+const YAW_TALL = YAW_WIDE.map(([t, y]) => [t, TALL[t] ?? y])
 export const yawAt = (t) => along(t, wide ? YAW_WIDE : YAW_TALL)
 
 // [time, height above the road]
@@ -28,7 +34,7 @@ export const HEIGHT = [
   [-36, 54], [-32.4, 53], [-31, 48], [-29, 50], [-27.6, 57], [-27, 59],
   [-26, 60], [-20, 66], [-14, 58], [-8, 72], [-2, 62], [5, 72], [9, 54], [14.96, 88], [20.92, 50], [28.85, 84],
   [37.64, 60], [43.5, 72], [47.82, 46], [52.08, 40], [57.7, 56], [68.74, 44], [82.8, 62], [87.51, 84],
-  [92.8, 42], [98.5, 66], [106, 56], [114, 72], [121, 54], [128, 68], [134, 52], [138, 46], [142.8, 58],
+  [92.8, 58], [98.5, 74], [106, 56], [114, 72], [121, 54], [128, 68], [134, 52], [138, 46], [142.8, 58],
   [148.8, 92], [156.4, 74], [161.4, 98], [166, 86], [169.8, 72], [174.8, 56], [182.8, 50],
 ]
 
@@ -61,11 +67,36 @@ for (let i = 1; i <= (END - START) * 100; i++) {
 const origin = DISTANCE[(TITLE - START) * 100]
 DISTANCE.forEach((d, i) => (DISTANCE[i] = d - origin))
 
-export const roadAt = (t) => {
+// What a table of hundredths of a second says for any moment.
+const read = (table, t) => {
   const i = (clamp(t, START, END - 0.01) - START) * 100
   const k = Math.floor(i)
-  return DISTANCE[k] + (DISTANCE[k + 1] - DISTANCE[k]) * (i - k)
+  return table[k] + (table[k + 1] - table[k]) * (i - k)
 }
+export const roadAt = (t) => read(DISTANCE, t)
+
+// The road of "Then fast" is one lap of a running track. It bends to the right until it has turned all the way round,
+// and so the runner comes up behind ABIDES, who has hardly moved since. [time, how much it bends]
+const BEND = [
+  [93, 0], [95, 1.8], [99.5, 1.8], [104, 0.65], [120, 0.65], [126, 1.45], [133.4, 1.45], [136.4, 0],
+]
+const bent = (t) => {
+  let k = 0
+  while (k < BEND.length - 2 && t > BEND[k + 1][0]) k++
+  const [a, x] = BEND[k]
+  const [b, y] = BEND[k + 1]
+  return x + (y - x) * ease(clamp((t - a) / (b - a)))
+}
+
+// How far it has turned, for every hundredth of a second, and what makes that one whole turn.
+const TURNED = [0]
+for (let i = 1; i < DISTANCE.length; i++)
+  TURNED[i] = TURNED[i - 1] + bent(START + i / 100) * (DISTANCE[i] - DISTANCE[i - 1])
+const LAP = (2 * Math.PI) / TURNED[TURNED.length - 1]
+
+// One divided by the radius of the bend, and the angle turned so far.
+export const bendAt = (t) => bent(t) * LAP
+export const headingAt = (t) => (t < BEND[BEND.length - 1][0] ? read(TURNED, t) * LAP : 0)
 
 // Where the runner is now, and which places are near enough to draw.
 export let here = 0

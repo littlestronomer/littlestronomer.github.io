@@ -1,6 +1,6 @@
 /* Before the title: a runner in ABIDES orange plods along, and our messenger shows how it is done. */
 import { realTime } from './clock.js'
-import { clone, spark, tag } from './drawings.js'
+import { abides, HIS, spark, tag } from './drawings.js'
 import {
   calm, canvas, clamp, ease, F, H, once, RAD, poly, ramp, rand, stand, toCamera, W, wide, word,
 } from './engine.js'
@@ -70,7 +70,7 @@ export function opening({ t }) {
   if (t < -30.5) {
     const z = start + PLOD * (t - START)
     const s = calm ? 1 : Math.floor((realTime(t) - realTime(START)) * 3) % 4
-    stand(clone('side', s, 'o'), -30, s % 2 ? 2 : 0, z, 1)
+    stand(abides('run' + s), -30, 0, z, HIS)
     stand(tag('ABIDES', '#ffc894'), -30, -17, z, 0.8)
   }
 
@@ -90,6 +90,18 @@ export function opening({ t }) {
 
   // Light streaks past, behind him and in front of him, but not across him.
   const light = ramp(t, CAUGHT - 0.4, CAUGHT) * (1 - ramp(t, BRAKE, -28.4))
+  // The street goes dark meanwhile: lit windows rushing past would flash.
+  const dark = ramp(t, CAUGHT - 0.7, CAUGHT - 0.3) * (1 - ramp(t, -28.7, -27.8))
+  if (dark > 0) {
+    const z = roadAt(t)
+    const sheet = [
+      [-105, 0, z - 900],
+      [-105, 0, z + 900],
+      [-105, 420, z + 900],
+      [-105, 420, z - 900],
+    ]
+    poly(sheet, '#0d0b26', { a: 0.65 * dark, nofog: 1, key: RAD + 106 })
+  }
   if (light > 0)
     for (let i = 0; i < 260; i++) {
       const z = roadAt(CAUGHT) - 300 + rand(i, 5) * 3000

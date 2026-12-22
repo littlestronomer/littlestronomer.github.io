@@ -1,16 +1,17 @@
 /* The journey of one order through the simulator, in one take. render() draws any moment of it. */
 import {
-  abidesGlass, bigPocket, column, facade, farRunner, filmGlass, fortyRuns, gateGlass, ghost, GHOST_BLUES,
-  hallTex, maki, ourLetter, paneTex, reply, runner, still,
+  abides, abidesAway, abidesGlass, bigPocket, column, facade, farRunner, filmGlass, fortyRuns, gateGlass, ghost,
+  GHOST_BLUES, hallTex, maki, ourLetter, paneTex, reply, runner, still,
 } from './drawings.js'
 import {
-  aim, along, beginFrame, calm, centerX, clamp, DEG, drawItems, ease, flash, g, H, ramp, W, wide,
+  aim, along, beginFrame, box, calm, centerX, clamp, DEG, drawItems, ease, flash, g, H, items, RAD, ramp, W, wide,
 } from './engine.js'
+import { fight, fightDrawings, fightFlash, shot } from './fight.js'
 import { gates, gateTex, ruleGates } from './gates.js'
 import { glassBreak, glassDrawings, smear } from './glass-break.js'
 import { inGlass, messenger } from './messenger.js'
 import { opening } from './opening.js'
-import { BREAK_END, BREAK_START, HEIGHT, PLACE, roadAt, walkTo, yawAt } from './road.js'
+import { bendAt, BREAK_END, BREAK_START, headingAt, HEIGHT, PLACE, roadAt, walkTo, yawAt } from './road.js'
 import { floor, lookCount, skyTex, surroundings } from './scenery.js'
 import { answer, contest, exchange, finish, gap, proof, queue, results, street } from './scenes.js'
 import { eyeHeight } from './signs.js'
@@ -21,7 +22,7 @@ const warmers = [
   ...[0, 1, 2, 3].flatMap((s) => ['side', 'back', 'front'].map((v) => () => runner(v, s))),
   ...[0, 1, 2, 3].map((s) => () => GHOST_BLUES.forEach((c) => ghost(runner('side', s), 'side' + s, c))),
   ...['stand', 'tuck', 'hold', 'open'].flatMap((n) => [() => maki(n), () => spr(n)]),
-  ...[0, 1, 2, 3].map((i) => () => maki('run' + i)),
+  ...[0, 1, 2, 3].flatMap((i) => [() => maki('run' + i), () => abides('run' + i), () => abidesAway(i)]),
   ...[0, 1, 2, 3].flatMap((s) =>
     ['o', 'b', 'r'].flatMap((c) => [() => still('side', s, c, 1), () => still('back', s, c, 1)]),
   ),
@@ -42,6 +43,7 @@ const warmers = [
     gateTex(i, 1)
   }),
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => () => facade(i)),
+  ...fightDrawings,
   ...glassDrawings,
 ]
 
@@ -80,16 +82,19 @@ function breakThrough(t) {
   }
 }
 
-export function render(ctx, w, h, t) {
+// `rush` is how fast the one-minute version races just now, from 0 to 1.
+export function render(ctx, w, h, t, rush = 0) {
   beginFrame(ctx, w, h)
   warmUp()
   if (t >= BREAK_START && t < BREAK_END) return breakThrough(t)
   const n = walkTo(t)
   const red = ease(ramp(t, 43.5, 44.26)) * (1 - ease(ramp(t, 50.3, 52.58)))
   const pan = (gap() / 2) * ease(ramp(t, 29, 30.6)) * (1 - ease(ramp(t, 33.3, 35.2)))
-  const yaw = (yawAt(t) + (calm ? 0 : Math.sin(t * 0.8) * 0.9)) * DEG
-  aim(n + pan, along(t, HEIGHT) + (calm ? 0 : Math.sin(t * 1.1) * 1.3), yaw, eyeHeight(t))
-  surroundings(t, yaw, red)
+  const move = shot(t)
+  const yaw = (yawAt(t) + move.yaw + (calm ? 0 : Math.sin(t * 0.8) * 0.9)) * DEG
+  const y = along(t, HEIGHT) + move.up + (calm ? 0 : Math.sin(t * 1.1) * 1.3)
+  aim(n + pan + move.pan, y, yaw, eyeHeight(t), move.side, bendAt(t))
+  surroundings(t, yaw + headingAt(t), red)
   const f = {
     t,
     n,
@@ -106,11 +111,23 @@ export function render(ctx, w, h, t) {
   gates(f)
   proof(f)
   const stops = speed(f)
+  fight(f)
   results(f)
   answer(f)
   finish(f)
   messenger(f, stops)
+  // Then everything behind him goes dark: bright places rushing past would flash.
+  if (rush)
+    items.push([
+      RAD + 7,
+      () => {
+        g.globalAlpha = 0.6 * Math.min(1, rush * 2)
+        box(g, '#05050f', 0, 0, W, H)
+        g.globalAlpha = 1
+      },
+    ])
   drawItems()
+  fightFlash(t)
   if (t >= 43.5 && t < 43.88) flash(0.3 * (1 - ramp(t, 43.5, 43.88)))
   if (t > 137.2 && t < BREAK_START && n >= PLACE.glass - 1)
     inGlass(

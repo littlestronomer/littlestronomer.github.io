@@ -111,7 +111,7 @@ export function word(txt, col, size = 48, edge = '#0b0a1a') {
 }
 
 /* What the camera sees now. Only this file changes these; everyone else reads them. */
-export let g, W, H, wide, centerX, horizonY, cam, sinYaw, cosYaw, items, groundImage, groundPixels, fog
+export let g, W, H, wide, centerX, horizonY, cam, sinYaw, cosYaw, bend, bendFrom, items, groundImage, groundPixels, fog
 
 export function beginFrame(ctx, w, h) {
   g = ctx
@@ -125,11 +125,14 @@ export function beginFrame(ctx, w, h) {
 }
 
 // The camera hangs RAD behind the point z on the road, y high, and looks past it. eye is how far down the screen that
-// point sits.
-export function aim(z, y, yaw, eye) {
+// point sits, and x how far it is beside the road's middle. There the road bends to the right, on a circle of radius
+// 1 / k.
+export function aim(z, y, yaw, eye, x = 0, k = 0) {
+  bend = k
+  bendFrom = z
   sinYaw = Math.sin(yaw)
   cosYaw = Math.cos(yaw)
-  cam = { x: -RAD * sinYaw, y, z: z - RAD * cosYaw }
+  cam = { x: x - RAD * sinYaw, y, z: z - RAD * cosYaw }
   horizonY = Math.round(H * eye - (y - 46) * 2)
 }
 
@@ -144,6 +147,22 @@ export const toCamera = (x, z) => {
   const a = x - cam.x
   const b = z - cam.z
   return [a * cosYaw - b * sinYaw, a * sinYaw + b * cosYaw]
+}
+
+// Where a point of the road is, x beside its middle and z along it, when the road bends.
+export const onRoad = (x, z) => {
+  if (!bend) return [x, z]
+  const a = (z - bendFrom) * bend
+  const r = 1 / bend - x
+  return [1 / bend - r * Math.cos(a), bendFrom + r * Math.sin(a)]
+}
+
+// And back: which point of the road is there.
+const offRoad = (x, z) => {
+  if (!bend) return [x, z]
+  const r = 1 / bend - x
+  const b = z - bendFrom
+  return [1 / bend - Math.sqrt(r * r + b * b), bendFrom + Math.atan2(b, r) / bend]
 }
 
 // A flat drawing that always faces the lens. x, y and z are where its feet are.
@@ -209,6 +228,26 @@ export function wall(x0, z0, x1, z1, y0, y1, tex, o = {}) {
       const w = tex.width
       const h = tex.height
       const al = o.a ?? 1
+      if (w == 1 && !o.fog) {
+        // One color, such as a streak of light: columns of the same height are drawn as one piece.
+        g.globalAlpha = al
+        let from = l
+        let top
+        let foot
+        for (let x = l; x <= r; x++) {
+          const i = 1 / d + ((1 / e - 1 / d) * (x + 0.5 - A)) / (Z - A)
+          const t = Math.round(horizonY + (cam.y - y1) * F * i)
+          const m = Math.round(horizonY + (cam.y - y0) * F * i)
+          if (x > l && (x == r || t != top || m != foot)) {
+            g.drawImage(tex, 0, 0, 1, h, from, top, x - from, Math.max(1, foot - top))
+            from = x
+          }
+          top = t
+          foot = m
+        }
+        g.globalAlpha = 1
+        return
+      }
       for (let x = l; x < r; x++) {
         const k = (x + 0.5 - A) / (Z - A)
         const i = 1 / d + (1 / e - 1 / d) * k
@@ -266,17 +305,22 @@ export function poly(P, c, o = {}) {
 }
 
 export function block(x0, x1, z0, z1, y0, y1, [top, face, side], o = {}) {
-  const [, d] = toCamera((x0 + x1) / 2, clamp(cam.z + cosYaw * 150, z0, z1))
+  const [cx, cz] = offRoad(cam.x, cam.z)
+  const at = (x, y, z) => {
+    const [a, b] = onRoad(x, z)
+    return [a, y, b]
+  }
+  const [, d] = toCamera(...onRoad((x0 + x1) / 2, clamp(cz + cosYaw * 150, z0, z1)))
   const k = (i) => ({ ...o, key: (o.key ?? d) - i * 0.01 })
-  const z = cam.z < z0 ? z0 : cam.z > z1 ? z1 : null
-  const x = cam.x < x0 ? x0 : cam.x > x1 ? x1 : null
+  const z = cz < z0 ? z0 : cz > z1 ? z1 : null
+  const x = cx < x0 ? x0 : cx > x1 ? x1 : null
   if (x != null)
     poly(
       [
-        [x, y0, z0],
-        [x, y0, z1],
-        [x, y1, z1],
-        [x, y1, z0],
+        at(x, y0, z0),
+        at(x, y0, z1),
+        at(x, y1, z1),
+        at(x, y1, z0),
       ],
       side,
       k(0),
@@ -284,10 +328,10 @@ export function block(x0, x1, z0, z1, y0, y1, [top, face, side], o = {}) {
   if (z != null)
     poly(
       [
-        [x0, y0, z],
-        [x1, y0, z],
-        [x1, y1, z],
-        [x0, y1, z],
+        at(x0, y0, z),
+        at(x1, y0, z),
+        at(x1, y1, z),
+        at(x0, y1, z),
       ],
       face,
       k(1),
@@ -295,10 +339,10 @@ export function block(x0, x1, z0, z1, y0, y1, [top, face, side], o = {}) {
   if (cam.y > y1)
     poly(
       [
-        [x0, y1, z0],
-        [x1, y1, z0],
-        [x1, y1, z1],
-        [x0, y1, z1],
+        at(x0, y1, z0),
+        at(x1, y1, z0),
+        at(x1, y1, z1),
+        at(x0, y1, z1),
       ],
       top,
       k(2),
@@ -378,26 +422,35 @@ export function ground(zones, floors, spot) {
     const dz = -s * sinYaw
     const fg = (d / 820) * 16 - 2
     const row = ((y0 + r) & 3) * 4
-    let x = cam.x + d * sinYaw - centerX * dx
-    let z = cam.z + d * cosYaw - centerX * dz
+    const x = cam.x + d * sinYaw - centerX * dx
+    const z = cam.z + d * cosYaw - centerX * dz
     if (fg > 17) {
       groundPixels.fill(f, o, o + W)
       o += W
       continue
     }
-    for (let i = 0; i < W; i++, x += dx, z += dz) {
+    // In a bend, the place on the road is worked out for every sixteenth pixel. In between, straight is close enough.
+    let [u, v] = offRoad(x, z)
+    let du = dx
+    let dv = dz
+    for (let i = 0; i < W; i++, u += du, v += dv) {
+      if (bend && !(i & 15)) {
+        const [p, q] = offRoad(x + dx * (i + 16), z + dz * (i + 16))
+        du = (p - u) / 16
+        dv = (q - v) / 16
+      }
       const b = BAY[row + (i & 3)]
       if (fg > b + 1) {
         groundPixels[o++] = f
         continue
       }
-      const e = z + (b - 8) * 5
-      const k = ((z & 127) << 9) | ((x + 256) & 511)
+      const e = v + (b - 8) * 5
+      const k = ((v & 127) << 9) | ((u + 256) & 511)
       let j = n - 1
       while (j && e < zones[j]) j--
       if (rr > 0) {
-        const q = z - spot.z
-        if (x * x + q * q < r2 + (b - 8) * rr * 3) j = spot.f
+        const q = v - spot.z
+        if (u * u + q * q < r2 + (b - 8) * rr * 3) j = spot.f
       }
       groundPixels[o++] = floors[j][k]
     }
