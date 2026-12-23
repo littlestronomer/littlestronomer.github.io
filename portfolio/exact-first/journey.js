@@ -33,8 +33,8 @@ const warmers = [
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((f) => () => gateGlass(f)),
   filmGlass,
   ...Array.from({ length: lookCount }, (_, i) => () => skyTex(i)),
-  ...Array.from({ length: lookCount }, (_, i) => () => floor(i)),
-  hallTex,
+  ...Array.from({ length: lookCount }, (_, i) => [0, 1, 3, 6].map((b) => () => floor(i, b))).flat(),
+  () => [0, 1, 3, 6].forEach((b) => hallTex(0, b)),
   column,
   abidesGlass,
   paneTex,
@@ -42,7 +42,7 @@ const warmers = [
     gateTex(i, 0)
     gateTex(i, 1)
   }),
-  ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => () => facade(i)),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [0, 1, 3, 6].map((b) => () => facade(i, b))),
   ...fightDrawings,
   ...glassDrawings,
 ]
@@ -99,7 +99,6 @@ export function render(ctx, w, h, t, rush = 0) {
     t,
     n,
     red,
-    ck: n / 250,
     drop: wide ? 0 : clamp(422 - H, 0, 102),
     bw: wide ? Math.max(348, Math.min(W - 40, 408)) : W - 6,
   }

@@ -12,6 +12,10 @@
 # Recordings of an earlier version of the Flash-ABIDES film, 28 MB. They stay on this machine.
 /docs/exact-first/*.mp4
 
+# The music of that film: an NES version of someone else's song. It stays on this machine until the owners of the song
+# have said yes to this version. Then remove these two lines.
+/portfolio/exact-first/sound/
+
 # Python bytecode and environments left by the asset scripts in portfolio/scripts.
 __pycache__/
 *.pyc

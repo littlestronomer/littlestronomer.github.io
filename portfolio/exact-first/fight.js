@@ -16,6 +16,8 @@ const seconds = (t) => ((t - FIGHT) / (FIGHT_END - FIGHT)) * FIGHT_SECONDS
 const filmAt = (s) => FIGHT + (s / FIGHT_SECONDS) * (FIGHT_END - FIGHT)
 export const fighting = (t) => t >= FIGHT && t < FIGHT_END
 
+// SOUND: a light blow at HIT and every EVERY after it, nine in all. They are felt from LAND on, every AGAIN: those are
+// the heavy ones. At FLY ABIDES is thrown, and at FROZEN the glass closes around it.
 const HIT = 1.1 // the first blow
 const EVERY = 0.24
 // Where he stands for each blow, in degrees around ABIDES. The order keeps him clear of the camera as it goes around,

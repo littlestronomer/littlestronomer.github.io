@@ -1,10 +1,11 @@
 /* The page around the film: scrolling, Play, the chapters and the captions. Scrolling chooses the moment, and the
    picture is drawn again for it, so the film runs forwards, backwards and at any speed. */
-import { captions, filmTime, LENGTH, pace, realTime } from './clock.js'
+import { anyoneAlive, captions, filmTime, LENGTH, live, pace, realTime } from './clock.js'
 import { calm, clamp, ease, ramp } from './engine.js'
 import { render, warmUp } from './journey.js'
 import { END, START } from './road.js'
 import { fastForward, rush, SHORT, shortSeconds, shortTime } from './short.js'
+import { follow, hasSound, startSound, stopSound } from './sound.js'
 
 const PX = 68 // how far you scroll for one second of film as it plays
 const byId = (id) => document.getElementById(id)
@@ -13,6 +14,7 @@ const picture = byId('picture')
 const play = byId('play')
 const shortPlay = byId('short')
 const shortName = shortPlay.innerHTML
+const bubble = byId('with-sound')
 const pen = picture.getContext('2d')
 
 // The chapters are links to captions. A chapter lasts until the next one starts.
@@ -41,6 +43,11 @@ let seconds = 0 // how far into it
 let last = 0
 let put = 0 // where Play last put the page
 let drawn = null
+let crowded = false // someone in the picture moves by themselves
+let paused = false // with the Pause button, which stops them too, until the page is scrolled
+
+// How many seconds of it have been played, in the version that is on.
+const played = () => (short ? seconds : realTime(t))
 
 const jump = (to) => {
   t = glide = clamp(to, START, END)
@@ -48,12 +55,22 @@ const jump = (to) => {
   put = scrollY
 }
 
+// The speech bubble that says that Play comes with sound, for screen readers too.
+const announce = (on) => {
+  bubble.hidden = !(hasSound && on)
+  play.setAttribute('aria-describedby', bubble.hidden ? '' : bubble.id)
+}
+
 const setPlaying = (on, inShort = short) => {
+  paused = false
   playing = on
   short = inShort
   play.textContent = on && !short ? 'Pause' : 'Play'
   shortPlay.innerHTML = on && short ? 'Pause' : shortName
   document.body.classList.toggle('short', on && short)
+  announce(!on)
+  if (on) startSound(short, played())
+  else stopSound()
 }
 
 // To another place in the film. The one-minute version ends there, and Play goes on.
@@ -82,6 +99,8 @@ function showCaptions() {
     show(c, short && !last ? 0 : a)
   }
   for (const c of shortCaptions) show(c, short ? shown(seconds, c.from, c.to) : 0)
+  // The bubble above Play is there from the start until the first words are gone. After that it comes with the mouse.
+  bubble.classList.toggle('on', t < captions[0].to)
   for (const c of chapters) {
     c.el.classList.toggle('on', t >= c.from && (t < c.to || c.to == END))
     const p = clamp((realTime(t) - realTime(c.from)) / (realTime(c.to) - realTime(c.from)))
@@ -99,7 +118,8 @@ function draw() {
   const w = Math.ceil(innerWidth / size)
   const h = Math.ceil(innerHeight / size)
   const now = [t, size, w, h, short].join()
-  if (now == drawn) return false
+  const lively = crowded && !paused && scrollY < runway.offsetHeight
+  if (now == drawn && !lively) return false
   drawn = now
   if (picture.width != w || picture.height != h) {
     picture.width = w
@@ -109,6 +129,7 @@ function draw() {
   picture.style.height = h * size + 'px'
   render(pen, w, h, Math.min(t, END - 0.02), short ? rush(seconds) : 0)
   if (short) fastForward(seconds)
+  crowded = anyoneAlive()
   showCaptions()
   return true
 }
@@ -117,13 +138,16 @@ function frame(ms) {
   const dt = Math.min(0.1, (ms - last) / 1000 || 0)
   last = ms
   // Someone took hold of the scroll bar, or searched the page.
-  if ((playing || short) && Math.abs(scrollY - put) > 3) setPlaying(false, false)
+  if ((playing || short || paused) && Math.abs(scrollY - put) > 3) setPlaying(false, false)
+  if (!paused) live(dt)
+  // Where the sound is a little ahead or behind, the film makes up for it within a second.
+  const step = playing ? Math.max(0, dt + follow(played()) * Math.min(1, dt * 4)) : 0
   if (playing && short) {
-    seconds += dt
+    seconds += step
     jump(shortTime(seconds))
     if (seconds >= SHORT) setPlaying(false, false)
   } else if (playing) {
-    jump(t + dt * pace(t))
+    jump(t + step * pace(t))
     if (t >= END) setPlaying(false)
   } else {
     const goal = filmTime(scrollY / PX)
@@ -145,6 +169,7 @@ play.onclick = () => {
   if (on && t >= END - 0.05) jump(START)
   put = scrollY
   setPlaying(on, false)
+  paused = !on
 }
 
 // It starts from the beginning, or goes on where it was paused.
@@ -154,6 +179,7 @@ const playShort = () => {
     jump(START)
   }
   setPlaying(!(playing && short), true)
+  paused = !playing
 }
 shortPlay.onclick = playShort
 
@@ -192,6 +218,8 @@ byId('captions').addEventListener('focusin', (e) => {
   if (c.shown < 1) goTo(c.to > END ? END : filmTime(realTime(c.to) - 0.5))
 })
 
+announce(true)
+document.body.classList.toggle('sound', hasSound)
 runway.style.height = `calc(${LENGTH * PX}px + 100vh)`
 // After a reload or the Back button the browser returns to where you were.
 if (performance.getEntriesByType('navigation')[0]?.type == 'navigate') openHash()

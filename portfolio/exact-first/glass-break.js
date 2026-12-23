@@ -4,6 +4,7 @@ import { calm, centerX, clamp, ease, g, H, once, ramp, rand, W, wide } from './e
 import { spr } from './sprites.js'
 
 // In seconds. The scene starts at "behind"; what came before it belonged to an earlier cut.
+// SOUND: the punch at thrust, the first cracks at crack, and the loudest moment of the film at burst.
 const BEAT = { behind: 2.3, wind: 2.42, wind2: 2.72, thrust: 2.92, crack: 3.18, burst: 3.36, smear: 5.9 }
 let unit, centerY
 
@@ -440,7 +441,7 @@ export function smear(seconds) {
   if (p <= 0 || p >= 1) return
   const open = ease(ramp(p, 0.55, 1))
   const rush = (1 - Math.pow(1 - p, 2.2)) * W * 3.4
-  const SH = ['#8c7566', '#7a6660', '#9a7f69', '#6c5a5c', '#877065', '#5f5058', '#937a68', '#746160']
+  const SH = ['#8c7566', '#7a6660', '#8f7867', '#6c5a5c', '#877065', '#695a5c', '#8d7667', '#746160']
   for (let y = 0; y < H; y++) {
     const edge = rand(y >> 1, 3) * W * 0.07
     const cutx = W * (1 - open * 1.5) + (y / H - 0.5) * W * 0.5 + edge
