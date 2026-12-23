@@ -1,5 +1,5 @@
 /* The places on the road, in the order you pass them. */
-import { realTime, steps } from './clock.js'
+import { alive, blur, realTime, steps } from './clock.js'
 import {
   arrow, bug, chartTex, chip, column, facade, farRunner, fortyRuns, hallTex, lamp, mail, maki, ourLetter,
   paneTex, reply, shard, spark, still, tag, tint, tradePose, trader,
@@ -9,25 +9,27 @@ import {
   ribbon, sinYaw, stand, toCamera, wall, wide, word,
 } from './engine.js'
 import { BLUE, GOLD, GREEN, INK, ORANGE, RED, VIOLET, WHITE } from './palette.js'
-import { calmPrice, price, wildPrice, wrongPrice } from './prices.js'
-import { BREAK_END, each, near, PLACE, roadAt, TITLE, yawAt } from './road.js'
+import { calmPrice, price, SWAP, wildPrice, wrongPrice } from './prices.js'
+import { ahead, BREAK_END, each, landmark, near, passAt, PLACE, roadAt, TITLE, yawAt } from './road.js'
 import { hud, say, sign, spot } from './signs.js'
 
 // A street full of traders.
-export function street({ t, n, ck }) {
-  // The street of the opening is 27 houses long. The numbering starts after it.
-  each(-1408 - 27 * 128, PLACE.queue - 40, 128, (z, house) => {
-    const i = house - 27
+export function street({ t, n }) {
+  // The street of the opening is so many houses long. The numbering starts after it.
+  const opening = 45
+  each(-1408 - opening * 128, PLACE.queue - 40, 128, (z, house) => {
+    const i = house - opening
     for (const s of [-1, 1]) {
       const nf = ramp(toCamera(s * 120, z + 60)[1], 70, 150)
-      const T = facade(Math.floor(rand(i, s + 4) * 8))
+      const T = facade(Math.floor(rand(i, s + 4) * 8), blur(t))
       wall(s * 180, z, s * 180, z + 128, 0, T.height, T, { fog: 900 })
+      if (nf <= 0) continue
       if (Math.abs(z + 30 - PLACE.sign) > 90) stand(lamp(), s * 108, 0, z + 30, 1, { a: nf })
       for (const m of [0, 1]) {
-        if ((m && (z > PLACE.ask + 600 || rand(i + 3, s) < 0.3)) || (!m && rand(i, s) <= 0.25)) continue
+        if ((m && (z > PLACE.ask + 900 || rand(i + 3, s) < 0.6)) || (!m && rand(i, s) <= 0.4)) continue
         const k0 = [0, 3, 5, 1, 4, 2][(((2 * i + 1 - m + (s > 0 ? 3 : 0)) % 6) + 6) % 6]
         const k = k0 == 2 && s < 0 && Math.abs(z + 84 - m * 52 - roadAt(3.6)) < 260 ? 5 : k0
-        const u = Math.sin(ck * 9 + i * 2 + s + m) > 0.5 ? 1 : 0
+        const u = Math.sin(alive() * (2 + rand(i + m, s + 2) * 1.5) + i * 2 + s + m) > 0.5 ? 1 : 0
         const x = s * (132 + rand(i + m) * 16 - m * 12)
         const q = z + 84 - m * 52
         const far = Math.abs(q - n)
@@ -39,42 +41,48 @@ export function street({ t, n, ck }) {
     }
   })
   if (t > -26.9 && t < 9) {
-    const fork = Math.floor((PLACE.ask + 64) / 16) * 16
+    const fork = Math.floor((passAt(-13.2) + 64) / 16) * 16
     const end = fork + 760 * ease(ramp(t, -13, -10.2))
     const a = 1 - ramp(t, -5.4, -4.2)
-    ribbon(calmPrice, 96, -1300, fork, WHITE, { fill: 1, w: 1.7, a: ramp(t, -26.9, TITLE) })
+    ribbon(calmPrice, 96, -1300, fork, WHITE, { fill: 1, w: 1.7, a: ramp(t, -26.9, TITLE), on: ahead })
     if (t > -13 && a > 0) {
-      ribbon(calmPrice, 96, fork, end, WHITE, { w: 1.7, a })
-      ribbon((z) => wildPrice(z, fork), 96, fork, end, GOLD, { w: 1.7, st: 8, a })
+      ribbon(calmPrice, 96, fork, end, WHITE, { w: 1.7, a, on: ahead })
+      ribbon((z) => wildPrice(z, fork), 96, fork, end, GOLD, { w: 1.7, st: 8, a, on: ahead })
     }
   }
   question(t)
   if (t < 10) stand(trader(2, t < 4.3 ? 1 : 0), -74, 0, roadAt(3.6) + 6, 1.05, { flip: true })
   if (t < 14.96)
-    for (let i = 0; i < 64; i++) {
-      const z = rand(i) * (PLACE.queue + 300) - 300 + ((ck * 60 * (1 + rand(i + 2))) % 500)
-      const y = 96 + rand(i + 6) * 70 + Math.sin(ck * 5 + i) * 5
-      if (z < PLACE.queue)
-        stand(mail(), (i % 2 ? 1 : -1) * (52 + rand(i + 9) * 70), y, z, 1, { a: ramp(t, -20.6, -18.6) })
+    for (let i = 0; i < 320; i++) {
+      // Each one flies 500 of the way, and then starts again.
+      const p = ((alive() * (20 + rand(i + 2) * 20)) / 500 + rand(i + 12)) % 1
+      const z = rand(i) * (PLACE.queue + 300) - 300 + p * 500
+      const y = 96 + rand(i + 6) * 70 + Math.sin(alive() * 2 + i) * 5
+      if (z < PLACE.queue && near(z))
+        stand(mail(), (i % 2 ? 1 : -1) * (52 + rand(i + 9) * 70), y, z, 1, {
+          a: ramp(t, -20.6, -18.6) * ramp(p, 0, 0.1) * (1 - ramp(p, 0.9, 1)),
+        })
     }
   say(t, -23.6, 'FLASH-ABIDES', GOLD, wide ? 62 : 46, { d: 190, b: 3, e: 3 })
   say(t, 7.4, 'INSIDE ABIDES', ORANGE, 34, { d: 170, b: 2.2, e: 1 })
 }
 
-// The question: two more traders, and what each pair of runs answers.
+// The question: two more traders, who hop along for a while, and what each pair of runs answers.
 function question(t) {
   if (t > -15 && t < 2)
     for (const i of [0, 1]) {
       const d = ramp(t, -13.9 + i * 0.45, -13.1 + i * 0.45)
-      const y = d > 0 ? 170 * (1 - d) * (1 - d) + (d >= 1 && !calm ? Math.abs(Math.sin(t * 5 + i * 2)) * 3 : 0) : 1e3
-      if (d > 0) stand(tint('new' + i, trader(1 + i * 2, 1), 'y', 255, 255), 52, y, PLACE.ask + 30 + i * 44, 1.05)
+      const hop = d >= 1 && !calm ? Math.abs(Math.sin(alive() * 8 + i * 2)) * 8 : 0
+      const y = 170 * (1 - d) * (1 - d) + hop
+      const z = passAt(-13.2) + ahead + 30 + i * 44
+      if (d > 0) stand(tint('new' + i, trader(1 + i * 2, 1), 'y', 255, 255), 52, y, z, 1.05)
     }
   say(t, -12.2, '+2 TRADERS', GOLD, 34, { b: 1.3, e: 0.4, d: 190 })
   say(t, -10.4, 'JUMPIER PRICE?', WHITE, 34, { b: 1, e: 1.2, d: 190 })
   ;[...'YYYNYYYYNN'].forEach((c, i) => {
     const ts = -8.3 + i * 0.52
     const e = ease(ramp(t, ts, ts + 0.3))
-    const z = roadAt(-8.3) + 58 + i * 40
+    const z = passAt(-8.3) + ahead + 58 + i * 40
     const p = spot(ts + 1.2)
     if (e > 0 && t < 4) {
       const w = 17 * e
@@ -110,18 +118,20 @@ const portal = () =>
   )
 
 // Everything waits in one line, and one gate lets it through.
-export function queue({ t, n, ck }) {
+export function queue({ t, n }) {
+  const machine = landmark(PLACE.portal)
   if (t > 7.5 && t < 24.33) {
+    const bob = (k) => Math.sin(alive() * 2.5 + k) * 2
     for (let k = -6; k < 9; k++) {
       if (!k) continue
       const z = n + k * 54
       if (z > PLACE.queue - 30 && z < PLACE.hall) {
-        const past = z > PLACE.portal
-        stand(mail(past ? '#ffe2b8' : '#efe8d0'), 0, 44 + Math.sin(ck * 8 + k) * 2, z, 1.15, {
+        const past = z > machine
+        stand(mail(past ? '#ffe2b8' : '#efe8d0'), 0, 44 + bob(k), z, 1.15, {
           a: k < 0 ? ramp(t, 8.9, 9.7) : 1,
         })
         if (k > 0 && k < 4 && !past)
-          stand(tag(String(508 - k * 13), '#ffcf9a'), 0, 24 + Math.sin(ck * 8 + k) * 2, z, wide ? 0.95 : 0.6, {
+          stand(tag(String(508 - k * 13), '#ffcf9a'), 0, 24 + bob(k), z, wide ? 0.95 : 0.6, {
             a: ramp(t, 10.67, 11.38) * (1 - ramp(t, 14.96, 15.56)),
           })
       }
@@ -131,51 +141,52 @@ export function queue({ t, n, ck }) {
       a: ramp(t, 9.72, 10.43) * (1 - ramp(t, 14.96, 15.56)),
     })
   }
-  each(PLACE.queue, PLACE.hall - 60, 128, (z, i) => {
+  each(PLACE.queue, PLACE.hall - 60, 210, (z, i) => {
     for (const s of [-1, 1]) {
-      block(s * 170 - 14, s * 170 + 14, z + 20, z + 92, 0, 96 + rand(i, s) * 70, ['#4a3040', '#2c1f2e', '#1f1622'])
+      block(s * 170 - 14, s * 170 + 14, z + 30, z + 150, 0, 96 + rand(i, s) * 70, ['#4a3040', '#2c1f2e', '#1f1622'])
+      if (t > 24.33) continue // out of sight
       for (let k = 0; k < 4; k++)
         poly(
           [
-            [s * 155.8, 22 + k * 16, z + 30],
-            [s * 155.8, 22 + k * 16, z + 82],
-            [s * 155.8, 28 + k * 16, z + 82],
-            [s * 155.8, 28 + k * 16, z + 30],
+            [s * 155.8, 22 + k * 16, z + 45],
+            [s * 155.8, 22 + k * 16, z + 135],
+            [s * 155.8, 28 + k * 16, z + 135],
+            [s * 155.8, 28 + k * 16, z + 45],
           ],
-          rand(i * 4 + k, Math.floor(ck * 3) + s) > 0.45 ? ORANGE : '#4a2a26',
+          rand(i * 4 + k, Math.floor(alive() * 1.2 + rand(i + k, s)) + s) > 0.45 ? ORANGE : '#4a2a26',
         )
     }
   })
-  if (near(PLACE.portal)) {
-    wall(-150, PLACE.portal, 150, PLACE.portal, 0, 210, portal())
-    const f = (n / 54) % 1
+  if (t > 2 && near(machine)) {
+    wall(-150, machine, 150, machine, 0, 210, portal(), { a: ramp(t, 2, 5) })
+    const f = (passAt(t) / 54) % 1
     const lit =
       0.5 *
       ramp(t, 12.4, 13) *
       (1 - ramp(t, 21, 21.5)) *
       (f < 0.5 ? ease(ramp(f, 0, 0.3)) * (1 - ease(ramp(f, 0.3, 0.5))) : 0)
-    if (lit > 0.02) wall(-46, PLACE.portal + 1, 46, PLACE.portal + 1, 0, 114, spark('#ffd9a0'), { a: lit })
+    if (lit > 0.02) wall(-46, machine + 1, 46, machine + 1, 0, 114, spark('#ffd9a0'), { a: lit })
   }
   say(t, 18.3, '1 RUN = 1 MINUTE', ORANGE, 28, { b: 2, e: 1.4, d: 110, key: RAD + 4 })
 }
 
-// The exchange, and its order book as two rows of bars.
+// The exchange, and its order book as two rows of bars, which run along.
 export function exchange({ t }) {
-  each(PLACE.hall, PLACE.twin - 20, 128, (z) => {
-    for (const s of [-1, 1]) wall(s * 190, z, s * 190, z + 128, 0, 200, hallTex(), { fog: 1100 })
+  each(PLACE.hall, PLACE.twin - 20, 192, (z) => {
+    for (const s of [-1, 1]) wall(s * 190, z, s * 190, z + 192, 0, 200, hallTex(0, blur(t)), { fog: 1100 })
   })
-  each(PLACE.hall + 20, PLACE.twin, 170, (z, i) => {
+  each(PLACE.hall, PLACE.twin, 384, (z, i) => {
     stand(column(), 156, 0, z)
     if (i % 2) stand(column(), -164, 0, z)
   })
-  if (near(PLACE.trade, 900))
+  if (t > 18 && t < 45)
     for (let i = -11; i < 11; i++) {
       const ask = i >= 0
       const j = ask ? i : -1 - i
-      const z = PLACE.trade + 26 + i * 30
+      const z = passAt(31) + ahead + 26 + i * 30
       const full = 16 + j * 6 + rand(i + 40) * 26
       const h = ask && i == 0 ? full * (1 - ease(ramp(t, 31.7, 32.5))) : full
-      if (z < PLACE.twin + 90 && h > 1)
+      if (z > PLACE.hall && z < PLACE.twin && h > 1)
         block(-116, -74, z, z + 22, 0, h, ask ? ['#ff9a90', '#d2564f', '#a33b3b'] : ['#9af0c4', '#4fc38a', '#2f8a60'])
     }
   say(t, 25.91, 'BUYERS', GREEN, 38, { d: 150, s: -60, b: 3, e: 2 })
@@ -204,7 +215,7 @@ function trade(t) {
   if (t > 28 && t < 36.5) {
     const zt = PLACE.trade
     const go = Math.max(0, t - 33.1)
-    const mz = zt + TD + 190 * (1 - ease(ramp(t, 28.1, 30.2))) - Math.min(1, go / 0.7) * go * 120
+    const mz = zt + TD + 190 * (1 - ease(ramp(t, 28.1, 30.2))) - Math.min(1, go / 0.7) * go * 260
     const mx = -26 * ease(ramp(t, 33.1, 33.7))
     const run = t < 30.1 || t > 33.1
     const pose = run ? 'run' + (Math.floor(t * 10) % 4) : tradePose(t)
@@ -245,10 +256,10 @@ function trade(t) {
 // Two programs side by side: orange is the original, blue is the copy, until two messages swap places.
 export function contest({ t, n, red }) {
   if (t > 28.85 && t < 57.7) {
-    const z1 = Math.min(n - 22, PLACE.stop)
-    const z0 = PLACE.trade + 20
-    ribbon(price, -34, z0, z1, ORANGE, { fill: 1 })
-    ribbon(wrongPrice, 34, z0, z1, (z) => (z < PLACE.swap ? BLUE : RED), { fill: 1 })
+    const z1 = Math.min(passAt(t) - 22, passAt(45.66))
+    const z0 = passAt(31) + 20
+    ribbon(price, -34, z0, z1, ORANGE, { fill: 1, on: ahead })
+    ribbon(wrongPrice, 34, z0, z1, (z) => (z < SWAP ? BLUE : RED), { fill: 1, on: ahead })
     if (t > 39.4 && t < 43.5) {
       const q = ease(ramp(t, 39.4, 40.2))
       const a = 3.1416 * ease(ramp(t, 41.5, 42.7))
@@ -274,14 +285,16 @@ export function contest({ t, n, red }) {
     }
     say(t, 40.8, 'SAME NANOSECOND', WHITE, wide ? 27 : 22, { b: 1, e: 0.8, d: 130 })
   }
+  const st = Math.floor(steps(t))
   if (t > 37.2 && t < 55)
     for (let i = 0; i < 12; i++) {
-      const z = PLACE.twin + 62 + i * 54
+      const place = passAt(37.64) + 22 + i * 54
+      const z = place + ahead
       const a = ramp(n - z, -6, 16)
       if (a > 0)
         for (const s of [-1, 1]) {
           const x = s * (wide ? 66 : 46)
-          const bad = s > 0 && z > PLACE.swap
+          const bad = s > 0 && place > SWAP
           wall(
             x - 23,
             z,
@@ -289,7 +302,7 @@ export function contest({ t, n, red }) {
             z,
             2,
             70,
-            still('side', bad ? (i + 2) % 4 : i % 4, s < 0 ? 'o' : bad ? 'r' : 'b', s > 0),
+            still('side', (i + (bad ? 2 : 0) + st) % 4, s < 0 ? 'o' : bad ? 'r' : 'b', s > 0),
             { a: a * ramp(toCamera(x, z)[1], 70, 190) },
           )
         }
@@ -321,11 +334,11 @@ export function contest({ t, n, red }) {
       const y = b * 92 - 4 + (rand(i + 6) * 70 - 10) * k - 170 * k * k
       if (y > -12)
         stand(
-          shard(i, Math.floor(k * 14 + i)),
+          shard(i, Math.floor(k * 6 + i)),
           (rand(i + 5) - 0.5) * 190 * k,
           Math.max(0, y),
           PLACE.stop + a * 104 + a * (120 + rand(i + 8) * 130) * k + k * 60,
-          0.95,
+          0.74,
         )
     }
   say(t, 53.4, 'EXACT FIRST', GOLD, 42, { b: 2, e: 1.4, d: 200 })
@@ -333,18 +346,16 @@ export function contest({ t, n, red }) {
 
 // A hundred new markets, all the same, and nine bugs that were caught.
 export function proof({ t, n }) {
-  each(PLACE.proof, PLACE.fast - 60, 86, (z, i) => {
+  each(PLACE.proof, PLACE.fast - 60, 168, (z, i) => {
     for (const s of [-1, 1])
       for (const y of [4, 72])
-        wall(s * 166, z, s * 166, z + 76, y, y + 62, chartTex(((i * 3 + s + y) % 9) + (i * 3 + s + y < 0 ? 9 : 0)), {
-          fog: 1500,
-        })
+        wall(s * 166, z, s * 166, z + 154, y, y + 62, chartTex((i * 3 + s + y + 9) % 9, blur(t)), { fog: 1500 })
   })
   say(t, 85.15, '100 / 100 THE SAME', WHITE, 34, { d: 200, b: 3, e: 1.6 })
   say(t, 90.09, '9 / 9 BUGS CAUGHT', GOLD, 34, { d: 200, b: 3, e: 1.6 })
   for (let i = 0; i < 9; i++) {
-    const z = roadAt(87.51) + i * 52
-    if (near(z)) stand(bug(), (i % 2 ? 1 : -1) * 74, 0, z, 1)
+    const z = roadAt(87.51) + i * 270
+    if (near(z)) stand(bug(), (i % 2 ? 1 : -1) * 78, 0, z, 1.2)
   }
   if (t > 83 && t < 87.7) {
     const st = Math.floor(steps(t)) % 4
@@ -446,15 +457,15 @@ export function results({ t, n, drop }) {
   if (t > 148 && t < 158) {
     const q0 = roadAt(151.7) + 60
     for (let i = 0; i < 23; i++) {
-      const z = q0 + i * 30
-      stand(hourClock((i % 12) + 1, '#ff9a3d', '#c0601a', 1), wide ? -66 : -46, 0, z, 1, {
+      const z = q0 + i * 160
+      stand(hourClock((i % 12) + 1, '#ff9a3d', '#c0601a', 1), wide ? -74 : -51, 0, z, 1.25, {
         a: ramp(toCamera(-66, z)[1], 50, 90) * ramp(t, 151.2, 152),
       })
     }
     {
-      const z = q0 + 190
+      const z = q0 + 1900
       const a = ramp(toCamera(60, z)[1], 140, 215) * ramp(t, 151.2, 152)
-      stand(hourClock('b', '#4fa3ff', '#e8f4ff', 43 / 3600), wide ? 70 : 46, 0, z, 1.15, { a })
+      stand(hourClock('b', '#4fa3ff', '#e8f4ff', 43 / 3600), wide ? 76 : 50, 0, z, 1.55, { a })
     }
   }
 }
@@ -472,7 +483,7 @@ export function answer({ t, drop }) {
   if (t > 152.31)
     for (let b = 0; b < 2; b++)
       for (let i = 0; i < 200; i++) {
-        const z = PLACE.why + 110 + b * 790 + Math.floor(i / 10) * 34
+        const z = PLACE.why + 600 + b * 4250 + Math.floor(i / 10) * 165
         const c = (i % 10) - 4.5
         const x = c * 36 + Math.sign(c) * 18 + (Math.floor(i / 10) % 2) * 6
         const bad = !b && WRONG.has(i)
@@ -480,21 +491,22 @@ export function answer({ t, drop }) {
           stand(
             arrow(bad ? VIOLET : GREEN, bad),
             x,
-            bad ? 4 : 4 + Math.abs(Math.sin(i + t * 2)) * 2 * (calm ? 0 : 1),
+            bad ? 4 : 4 + (calm ? 0 : Math.abs(Math.sin(i + alive() * 2)) * 2),
             z,
-            1.15,
+            1.35,
           )
       }
   say(t, 158.8, '5 RUNS EACH: 26 WRONG', VIOLET, 30, { b: 2.8, e: 1.6, d: 210 })
   say(t, 161.4, '100 RUNS EACH: 0 WRONG', GREEN, 30, { b: 1.3, e: 0.1, d: 210 })
   say(t, 167.4, 'YES: 11% JUMPIER', GOLD, 44, { b: 2.2, e: 1.8, d: 200 })
   if (t > 164 && t < 171) {
-    const z0 = roadAt(164.4)
+    const z0 = passAt(164.4)
     const z1 = z0 + 1500 * ease(ramp(t, 165, 168.6))
     const a = 1 - ramp(t, 169, 169.8)
     const up = (z) => (calmPrice(z) - 80) * 0.8 + 50
-    ribbon(up, -70, z0, z1, WHITE, { w: 2, a, key: RAD + 66 })
-    ribbon((z) => up(z) + (wildPrice(z, z0) - calmPrice(z)) * 0.9, -70, z0, z1, GOLD, { w: 2, st: 8, a, key: RAD + 65 })
+    ribbon(up, -70, z0, z1, WHITE, { w: 2, a, key: RAD + 66, on: ahead })
+    const wild = (z) => up(z) + (wildPrice(z, z0) - calmPrice(z)) * 0.9
+    ribbon(wild, -70, z0, z1, GOLD, { w: 2, st: 8, a, key: RAD + 65, on: ahead })
     for (const i of [0, 1]) {
       const e = ease(ramp(t, 164.7 + i * 0.25, 165.4 + i * 0.25)) * (1 - ease(ramp(t, 169, 169.7)))
       const A = (i ? 1 : -1) * (wide ? 78 : 40)
@@ -503,7 +515,7 @@ export function answer({ t, drop }) {
         stand(
           tint('new' + i, trader(1 + i * 2, 1), 'y', 255, 255),
           cam.x + sinYaw * D + cosYaw * A,
-          (calm ? 0 : Math.abs(Math.sin(t * 6 + i * 2)) * 7) + 170 * (1 - e),
+          (calm ? 0 : Math.abs(Math.sin(alive() * 6 + i * 2)) * 7) + 170 * (1 - e),
           cam.z + cosYaw * D - sinYaw * A,
           1.05,
           { key: RAD + 5 },
@@ -561,6 +573,32 @@ const podium = () =>
     }),
   )
 
+// The confetti at the end. A piece that reaches the ground starts again at the top, but only while the party is on. So
+// the first ones come from above, and when you scroll back, those in the air still come down.
+// SOUND: cheering from PARTY on. It fades out towards END, where the sound stops with the film.
+const PARTY = 173.2
+const FALL = 230
+const paper = Array.from({ length: 110 }, () => ({}))
+function confetti(t, z) {
+  paper.forEach((p, i) => {
+    const way = (alive() * (26 + rand(i + 5) * 30)) / FALL + rand(i)
+    const round = Math.floor(way)
+    if (round != p.round || calm) p.falls = t > PARTY
+    p.round = round
+    if (!p.falls) return
+    const x = (rand(i + 40) - 0.5) * 330 + Math.sin(alive() * 1.7 + i) * 5
+    const across = z - 150 + rand(i + 60) * 320
+    stand(
+      spark([GOLD, '#6fb7ff', '#e9e6dc', '#ff8f7a', '#b7a9d6'][i % 5]),
+      x,
+      210 - (way - round) * FALL,
+      across,
+      3.4 * Math.abs(Math.sin(alive() * 4 + i)) + 1,
+      { a: ramp(toCamera(x, across)[1], 60, 110) },
+    )
+  })
+}
+
 // First of fifty-five.
 export function finish({ t }) {
   if (t > 167.8) {
@@ -572,28 +610,15 @@ export function finish({ t }) {
         const q = z + Math.cos(a) * (118 + r * 30)
         const d = toCamera(x, q)[1]
         if (d < 118 || (Math.abs(x) < 44 && q < z)) continue
-        const hop = calm ? 0 : Math.max(0, Math.sin(t * (4 + rand(i + r * 9) * 3) + i * 2)) * 6 * ramp(t, 172.3, 173.8)
-        stand(trader((i * 5 + r * 2) % 6, hop > 2 ? 1 : 0), x, hop + r * 3, q, 0.82, {
+        const jump = calm ? 0 : Math.max(0, Math.sin(alive() * (4 + rand(i + r * 9) * 3) + i * 2)) * 8
+        const hop = jump * ramp(t, 172.3, 173.8)
+        stand(trader((i * 5 + r * 2) % 6, hop > 0.5 ? 1 : 0), x, hop + r * 3, q, 0.82, {
           a: ramp(d, 118, 134) * ramp(t, 169.4, 170.4),
         })
       }
     block(-30, 30, z - 22, z + 22, 0, 18, ['#ffe98a', GOLD, '#c9a02c'])
     wall(-30, z - 22.5, 30, z - 22.5, 0, 18, podium())
     say(t, 177.8, 'FLASH-ABIDES', GOLD, 40, { b: 5, e: 20, d: 190 })
-    if (t > 173.2)
-      for (let i = 0; i < 110; i++) {
-        const v = 26 + rand(i + 5) * 30
-        const y = 210 - (((t - 173.2) * v + rand(i) * 230) % 230)
-        const x = (rand(i + 40) - 0.5) * 330
-        const across = z - 150 + rand(i + 60) * 320
-        stand(
-          spark([GOLD, '#6fb7ff', '#e9e6dc', '#ff8f7a', '#b7a9d6'][i % 5]),
-          x,
-          y,
-          across,
-          3.4 * Math.abs(Math.sin(t * 4 + i)) + 1,
-          { a: ramp(toCamera(x, across)[1], 60, 110) },
-        )
-      }
+    confetti(t, z)
   }
 }

@@ -1,7 +1,7 @@
 /* When everything happens. The film has its own time, t, from START to END, and the camera is planned in it. On the page
    that time runs slower or faster, so that each caption stays long enough to be read. */
-import { clamp } from './engine.js'
-import { DISTANCE, END, FIGHT, FIGHT_END, FIGHT_SECONDS, START, TITLE } from './road.js'
+import { calm, clamp } from './engine.js'
+import { DISTANCE, END, FIGHT, FIGHT_END, FIGHT_SECONDS, roadAt, START, TITLE } from './road.js'
 
 // The captions are in index.html, each with the film times it is shown between.
 export const captions = [...document.querySelectorAll('#captions section')].map((el) => ({
@@ -86,3 +86,28 @@ const before = STEPS[(TITLE - START) * 100]
 STEPS.forEach((s, i) => (STEPS[i] = s + 4 * Math.ceil(before / 4) - before + 1e-9))
 
 export const steps = (t) => STEPS[Math.floor((clamp(t, START, END - 0.01) - START) * 100)]
+
+// How much the scenery blurs as it rushes past, from 0 to 6, while he stays sharp. It makes him look fast, and it is
+// needed: lit windows, tiles and frames that come by sharp, many a second, flash.
+export const blur = (t) => {
+  const v = (roadAt(t + 0.05) - roadAt(t - 0.05)) / (realTime(t + 0.05) - realTime(t - 0.05) || 1)
+  return v < 70 ? 0 : v < 150 ? 1 : v < 300 ? 3 : 6
+}
+
+/* What tells the story moves as you scroll. What only fills the scene lives by itself, such as the crowd at the end: it
+   asks here how many seconds it has been alive. They go on while you stand still, and never backwards. */
+let lived = 0
+let asked = false
+export const alive = () => {
+  asked = !calm
+  return lived
+}
+export const live = (seconds) => {
+  if (!calm) lived += seconds
+}
+// Whether anyone has asked since the last time this was called: if so, the picture has to be drawn again.
+export const anyoneAlive = () => {
+  const yes = asked
+  asked = false
+  return yes
+}

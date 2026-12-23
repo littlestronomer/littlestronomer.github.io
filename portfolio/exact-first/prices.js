@@ -1,6 +1,8 @@
 /* The price curves. Both programs draw the same one until two messages are swapped; from there the wrong one drifts
    away. The question at the start has its own pair: without the two new traders, and with them. */
-import { PLACE } from './road.js'
+import { passAt } from './road.js'
+
+export const SWAP = passAt(42.1)
 
 export const calmPrice = (z) => 80 + 13 * Math.sin(z / 71) + 8 * Math.sin(z / 33 + 1) + 4 * Math.sin(z / 13)
 
@@ -9,8 +11,8 @@ export const wildPrice = (z, z0) =>
 export const price = (z) => 66 + 15 * Math.sin(z / 83) + 9 * Math.sin(z / 37 + 1) + 5 * Math.sin(z / 16)
 
 export const wrongPrice = (z) =>
-  z < PLACE.swap
+  z < SWAP
     ? price(z)
     : price(z) +
-      Math.min(70, (z - PLACE.swap) * 0.55) * Math.sin((z - PLACE.swap) / 60 + 0.4) +
-      12 * Math.sin((z - PLACE.swap) / 19)
+      Math.min(70, (z - SWAP) * 0.55) * Math.sin((z - SWAP) / 60 + 0.4) +
+      12 * Math.sin((z - SWAP) / 19)

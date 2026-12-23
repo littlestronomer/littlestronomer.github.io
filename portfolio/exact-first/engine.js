@@ -353,31 +353,35 @@ export function block(x0, x1, z0, z1, y0, y1, [top, face, side], o = {}) {
 export function ribbon(fn, x, z0, z1, c, o = {}) {
   const st = o.st || 16
   const w = o.w || 2.4
+  const on = o.on || 0 // how far along the road the whole curve has moved
+  const from = cam.z - on
   for (
-    let z = Math.max(Math.ceil(z0 / st) * st, Math.floor((cam.z - 1250) / st) * st);
-    z < Math.min(z1, cam.z + 1250);
+    let z = Math.max(Math.ceil(z0 / st) * st, Math.floor((from - 1250) / st) * st);
+    z < Math.min(z1, from + 1250);
     z += st
   ) {
     const e = Math.min(z + st, z1)
     const a = fn(z)
     const b = fn(e)
+    const p = z + on
+    const q = e + on
     const k = typeof c == 'function' ? c(z) : c
     poly(
       [
-        [x, a - w, z],
-        [x, b - w, e],
-        [x, b + w, e],
-        [x, a + w, z],
+        [x, a - w, p],
+        [x, b - w, q],
+        [x, b + w, q],
+        [x, a + w, p],
       ],
       k,
       o,
     )
     poly(
       [
-        [x - w, a + w, z],
-        [x - w, b + w, e],
-        [x + w, b + w, e],
-        [x + w, a + w, z],
+        [x - w, a + w, p],
+        [x - w, b + w, q],
+        [x + w, b + w, q],
+        [x + w, a + w, p],
       ],
       k,
       o,
@@ -385,10 +389,10 @@ export function ribbon(fn, x, z0, z1, c, o = {}) {
     if (o.fill)
       poly(
         [
-          [x, 0, z],
-          [x, 0, e],
-          [x, b, e],
-          [x, a, z],
+          [x, 0, p],
+          [x, 0, q],
+          [x, b, q],
+          [x, a, p],
         ],
         k,
         { ...o, a: 0.16 },
@@ -396,8 +400,30 @@ export function ribbon(fn, x, z0, z1, c, o = {}) {
   }
 }
 
-export const floorTex = (f) => {
-  const c = canvas(512, 128, f).getContext('2d').getImageData(0, 0, 512, 128)
+// How a drawing looks when it rushes past: every pixel is smeared out over the next ones, `across` and `down` of them.
+// What goes out on one side comes in on the other.
+export const smeared = (T, across, down = 0) => {
+  const { width: w, height: h } = T
+  return canvas(w, h, (q) => {
+    const n = Math.max(1, (across + down) >> 1)
+    for (let i = 0; i < n; i++) {
+      const x = Math.round((across * i) / n)
+      const y = Math.round((down * i) / n)
+      q.globalAlpha = 1 / (i + 1)
+      q.drawImage(T, x, y)
+      if (x) q.drawImage(T, x - w, y)
+      if (y) q.drawImage(T, x, y - h)
+    }
+  })
+}
+
+// A piece of floor, 512 across and 256 along the road. Most are drawn half as long, and come twice.
+export const floorTex = (f, long, smear = 0) => {
+  const piece = canvas(512, long, f)
+  const T = canvas(512, 256, (q) => {
+    for (let y = 0; y < 256; y += long) q.drawImage(piece, 0, y)
+  })
+  const c = smeared(T, 0, smear).getContext('2d').getImageData(0, 0, 512, 256)
   return new Uint32Array(c.data.buffer)
 }
 
@@ -445,7 +471,7 @@ export function ground(zones, floors, spot) {
         continue
       }
       const e = v + (b - 8) * 5
-      const k = ((v & 127) << 9) | ((u + 256) & 511)
+      const k = ((v & 255) << 9) | ((u + 256) & 511)
       let j = n - 1
       while (j && e < zones[j]) j--
       if (rr > 0) {

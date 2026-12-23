@@ -1,9 +1,9 @@
-/* Signs: each stands in the world, turned to face the camera as it will be at time ts. */
+/* Signs: each is turned to face the camera as it will be at time ts, when the runner gets to it. */
 import {
   along, cam, centerX, clamp, cosYaw, DEG, F, H, horizonY, once, onRoad, RAD, ramp, sinYaw, stand, toCamera, W, wall,
   wide, word,
 } from './engine.js'
-import { HEIGHT, roadAt, yawAt } from './road.js'
+import { ahead, HEIGHT, passAt, yawAt } from './road.js'
 
 export const eyeHeight = (t) =>
   wide
@@ -30,7 +30,7 @@ const horizonAt = (t) => H * eyeHeight(t) - (along(t, HEIGHT) - 46) * 2
 export const spot = (ts) =>
   once('spot' + wide + ts, () => {
     const y = yawAt(ts) * DEG
-    return { z: roadAt(ts), sn: Math.sin(y), cs: Math.cos(y) }
+    return { z: passAt(ts), sn: Math.sin(y), cs: Math.cos(y) }
   })
 
 export function sign(ts, tex, y, h, o = {}) {
@@ -40,7 +40,7 @@ export function sign(ts, tex, y, h, o = {}) {
   const w = ((o.w || (tex.width * h) / tex.height) * n) / 2
   const d = o.d ?? 170
   const s = (o.s || 0) * n
-  const [x, z] = onRoad(p.sn * d + p.cs * s, p.z + p.cs * d - p.sn * s)
+  const [x, z] = onRoad(p.sn * d + p.cs * s, p.z + ahead + (o.on ?? 0) + p.cs * d - p.sn * s)
   let v = 1
   if (o.whole) {
     const [a, d] = toCamera(x - p.cs * w, z + p.sn * w)

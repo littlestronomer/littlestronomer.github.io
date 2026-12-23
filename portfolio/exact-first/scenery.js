@@ -1,3 +1,4 @@
+import { blur } from './clock.js'
 import {
   along, box, dither, drawSky, ease, floorTex, fog, g, ground, H, horizonY, mix, once, panorama, ramp, rand,
   setFog, W,
@@ -130,17 +131,18 @@ const FLOORS = [
     for (const x of [96, 410]) for (let i = 0; i < 8; i++) box(q, '#a8552a', x, i * 16, 6, 6)
   },
   (q) => {
-    for (let y = 0; y < 4; y++)
-      for (let x = 0; x < 16; x++) {
+    // Large tiles: with small ones, too many a second would pass under his feet.
+    for (let y = 0; y < 2; y++)
+      for (let x = 0; x < 8; x++) {
         const k = (x + y) % 2
-        box(q, k ? '#e4dccb' : '#6f6759', x * 32, y * 32, 32, 32)
-        dither(q, k ? '#cbc2b0' : '#5d5649', x * 32, y * 32, 32, 32, (a, b) => (a + b) * 0.35)
-        box(q, k ? '#f6f2e6' : '#7f7768', x * 32, y * 32, 32, 1)
+        box(q, k ? '#e4dccb' : '#6f6759', x * 64, y * 128, 64, 128)
+        dither(q, k ? '#cbc2b0' : '#5d5649', x * 64, y * 128, 64, 128, (a, b) => (a + b) * 0.35)
+        box(q, k ? '#f6f2e6' : '#7f7768', x * 64, y * 128, 64, 1)
       }
-    box(q, '#8f3238', 222, 0, 68, 128)
-    dither(q, '#b0454a', 222, 0, 68, 128, 0.4)
-    box(q, GOLD, 226, 0, 3, 128)
-    box(q, GOLD, 283, 0, 3, 128)
+    box(q, '#8f3238', 222, 0, 68, 256)
+    dither(q, '#b0454a', 222, 0, 68, 256, 0.4)
+    box(q, GOLD, 226, 0, 3, 256)
+    box(q, GOLD, 283, 0, 3, 256)
   },
   (q) => {
     box(q, '#0c0d1a', 0, 0, 512, 128)
@@ -154,15 +156,16 @@ const FLOORS = [
     box(q, BLUE, 314, 0, 2, 128)
   },
   (q) => {
-    box(q, '#c4b198', 0, 0, 512, 128)
-    dither(q, '#a8947c', 0, 0, 512, 128, 0.3)
-    for (let i = 0; i < 120; i++)
-      box(q, i % 2 ? '#d8c6ac' : '#93806a', rand(i) * 512, rand(i + 7) * 128, 3 + rand(i + 3) * 8, 2)
-    for (let y = 0; y < 4; y++)
+    box(q, '#c4b198', 0, 0, 512, 256)
+    dither(q, '#a8947c', 0, 0, 512, 256, 0.3)
+    for (let i = 0; i < 240; i++)
+      box(q, i % 2 ? '#d8c6ac' : '#93806a', rand(i) * 512, rand(i + 7) * 256, 3 + rand(i + 3) * 8, 2)
+    for (let y = 0; y < 2; y++)
       for (let x = 0; x < 3; x++) {
-        box(q, '#8f7f6c', 202 + x * 36, y * 32, 36, 32)
-        box(q, (x + y) & 1 ? '#ece2cd' : '#ddd0b8', 203 + x * 36, y * 32 + 1, 34, 30)
-        dither(q, '#c4b198', 203 + x * 36, y * 32 + 17, 34, 14, 0.35)
+        const k = (x + y) & 1
+        box(q, '#8f7f6c', 202 + x * 36, y * 128, 36, 128)
+        box(q, k ? '#ece2cd' : '#e2d6bf', 203 + x * 36, y * 128 + 1, 34, 126)
+        dither(q, k ? '#e2d6bf' : '#d3c4a8', 203 + x * 36, y * 128 + 65, 34, 62, 0.35)
       }
   },
   (q) => {
@@ -225,9 +228,14 @@ const FLOORS = [
 ]
 
 export const skyTex = (i) => once('sky' + i, SKIES[i])
-export const floor = (i) => once('fl' + i, () => floorTex(FLOORS[i]))
+// The tiles of the exchange and the stones between the gates repeat after 256, the other floors after 128.
+const LONG = [2, 4]
+// Where there are arrows on the ground, a little blur is enough.
+const LITTLE = { 1: 2, 5: 2, 7: 5 }
+export const floor = (i, b) =>
+  once('fl' + i + 'b' + b, () => floorTex(FLOORS[i], LONG.includes(i) ? 256 : 128, b * (LITTLE[i] ?? 6)))
 export const lookCount = SKIES.length
-const floors = () => once('floors', () => FLOORS.map((_, i) => floor(i)))
+const floors = (b) => once('floors' + b, () => FLOORS.map((_, i) => floor(i, b)))
 
 // The sky, the fog and the ground. red = how far the wrong market has spread after the swap.
 export function surroundings(t, yaw, red) {
@@ -248,7 +256,7 @@ export function surroundings(t, yaw, red) {
   }
   ground(
     FLOOR_STARTS,
-    floors(),
+    floors(blur(t)),
     red > 0
       ? {
           r:

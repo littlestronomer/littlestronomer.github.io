@@ -38,34 +38,58 @@ export const HEIGHT = [
   [148.8, 92], [156.4, 74], [161.4, 98], [166, 86], [169.8, 72], [174.8, 56], [182.8, 50],
 ]
 
-// In the opening the camera keeps to the slow runner until the messenger overtakes him, and follows the messenger from
-// then on.
-export const PLOD = 16
-export const DASH = 900
+// In the opening the camera keeps to ABIDES until the messenger overtakes him, and follows the messenger from then on.
+// ABIDES runs as fast as he can, faster all the time, and it is nothing against the dash of the messenger.
+const RUN = 230
+const SPRINT = 320
+const LEFT = -31.9 // the camera leaves him
+export const DASH = 1000
 export const CAUGHT = -31.5
+// How slow he looks from where the messenger is, later on.
+export const PLOD = 16
 
-// [time, distance a second]
+const OPENING = [[-36, 90], [-35.2, RUN], [LEFT, SPRINT], [CAUGHT, DASH], [-29.2, DASH], [-27, 0], [-21.6, 0]]
+// The fight, the glass, and the bar that is drawn to scale.
+const FIGHT_TO_BAR = [[136, 240], [142.3, 150], [145, 185], [146.4, 800], [149.8, 800]]
+
+// How fast he runs: [time, distance a second]. He is 62 tall and has to look like he is racing: that is seven times his
+// height in a real second, and twelve in "Then fast". Film time is slower than real time where there is much to read,
+// so the numbers are higher there. He only stands still for the title, the trade, the swap and the end.
 const SPEED = [
-  [-36, PLOD], [-31.9, PLOD], [CAUGHT, DASH], [-29.2, DASH], [-27, 0],
-  [-26, 0], [-21.6, 0], [-20.3, 50], [-9.5, 54], [-7.6, 72], [-3, 72], [3.4, 60], [4.8, 105], [8.6, 100],
-  [10.19, 62], [19.25, 62], [21.4, 110], [28.7, 110], [30.3, 0], [33.6, 0], [34.7, 112], [43.15, 115],
-  [43.5, 0], [50.3, 0], [52.08, 120], [82.8, 125], [92.8, 170], [96, 200], [136, 240], [142.3, 150], [145, 185],
-  [146.4, 800], [149.8, 800], [151.22, 200], [156.4, 165], [169.8, 165], [173.6, 0], [182.8, 0],
+  ...OPENING, [-20.2, 760], [-15.6, 760], [-14.2, 540], [-10.2, 540], [-8.4, 760], [-3, 760], [-1.8, 840], [2.2, 840],
+  [4, 430], [8.4, 430], [10.2, 630], [14.4, 630], [16, 580], [21, 580], [23, 610], [28.4, 580], [30.3, 0], [33.6, 0],
+  [34.8, 510], [36, 560], [37.8, 960], [39.4, 960], [41, 640], [43.15, 640], [43.5, 0], [50.3, 0], [51, 180],
+  [52.2, 680], [54, 640], [55.2, 450], [65.2, 410], [67, 530], [82, 510], [83.8, 810], [87, 810], [88.6, 730],
+  [92.4, 760], [94.6, 1220], [97, 1220], [110, 1240], [111, 1140], [117, 1140], [118.4, 1290], [129.4, 1290],
+  [131, 1190], [133, 1190], [134.4, 640], ...FIGHT_TO_BAR, [151.6, 920], [165, 990], [166.2, 680], [169.8, 680],
+  [173.6, 0], [182.8, 0],
 ]
 
-// How far along the road the camera is, for every hundredth of a second.
-export const DISTANCE = [0]
-for (let i = 1; i <= (END - START) * 100; i++) {
-  const t = START + i / 100
-  let k = 0
-  while (k < SPEED.length - 2 && t > SPEED[k + 1][0]) k++
-  const [a, x] = SPEED[k]
-  const [b, y] = SPEED[k + 1]
-  DISTANCE[i] = DISTANCE[i - 1] + (x + (y - x) * clamp((t - a) / (b - a))) / 100
-}
+// At that speed nobody could read a word that stands beside the road. So the words, the price curves and whatever else
+// has to be looked at run along with him, and he only gets past them as slowly as this.
+const PASSING = [
+  ...OPENING, [-20.3, 50], [-9.5, 54], [-7.6, 72], [-3, 72], [3.4, 60], [4.8, 105], [8.6, 100], [10.19, 62],
+  [19.25, 62], [21.4, 110], [28.7, 110], [30.3, 0], [33.6, 0], [34.7, 112], [43.15, 115], [43.5, 0], [50.3, 0],
+  [52.08, 120], [82.8, 125], [92.8, 170], [96, 200], ...FIGHT_TO_BAR, [151.22, 200], [156.4, 165], [169.8, 165],
+  [173.6, 0], [182.8, 0],
+]
 
-const origin = DISTANCE[(TITLE - START) * 100]
-DISTANCE.forEach((d, i) => (DISTANCE[i] = d - origin))
+// How far that brings you, for every hundredth of a second.
+const distances = (speed) => {
+  const D = [0]
+  for (let i = 1; i <= (END - START) * 100; i++) {
+    const t = START + i / 100
+    let k = 0
+    while (k < speed.length - 2 && t > speed[k + 1][0]) k++
+    const [a, x] = speed[k]
+    const [b, y] = speed[k + 1]
+    D[i] = D[i - 1] + (x + (y - x) * clamp((t - a) / (b - a))) / 100
+  }
+  const origin = D[(TITLE - START) * 100]
+  return D.map((d) => d - origin)
+}
+export const DISTANCE = distances(SPEED)
+const PASSED = distances(PASSING)
 
 // What a table of hundredths of a second says for any moment.
 const read = (table, t) => {
@@ -74,9 +98,13 @@ const read = (table, t) => {
   return table[k] + (table[k + 1] - table[k]) * (i - k)
 }
 export const roadAt = (t) => read(DISTANCE, t)
+export const passAt = (t) => read(PASSED, t)
+// And where ABIDES is in the opening.
+export const abidesAt = (t) => (t < LEFT ? roadAt(t) : roadAt(LEFT) + SPRINT * (t - LEFT))
 
-// The road of "Then fast" is one lap of a running track. It bends to the right until it has turned all the way round,
-// and so the runner comes up behind ABIDES, who has hardly moved since. [time, how much it bends]
+// The road of "Then fast" is a running track. It bends to the right for four whole laps, and so the runner comes up
+// behind ABIDES, who has hardly moved since. [time, how much it bends]
+const LAPS = 4
 const BEND = [
   [93, 0], [95, 1.8], [99.5, 1.8], [104, 0.65], [120, 0.65], [126, 1.45], [133.4, 1.45], [136.4, 0],
 ]
@@ -88,20 +116,33 @@ const bent = (t) => {
   return x + (y - x) * ease(clamp((t - a) / (b - a)))
 }
 
-// How far it has turned, for every hundredth of a second, and what makes that one whole turn.
+// How far it has turned, for every hundredth of a second, and what makes that so many whole turns.
 const TURNED = [0]
 for (let i = 1; i < DISTANCE.length; i++)
   TURNED[i] = TURNED[i - 1] + bent(START + i / 100) * (DISTANCE[i] - DISTANCE[i - 1])
-const LAP = (2 * Math.PI) / TURNED[TURNED.length - 1]
+const TURN = (LAPS * 2 * Math.PI) / TURNED[TURNED.length - 1]
 
 // One divided by the radius of the bend, and the angle turned so far.
-export const bendAt = (t) => bent(t) * LAP
-export const headingAt = (t) => (t < BEND[BEND.length - 1][0] ? read(TURNED, t) * LAP : 0)
+export const bendAt = (t) => bent(t) * TURN
+export const headingAt = (t) => (t < BEND[BEND.length - 1][0] ? read(TURNED, t) * TURN : 0)
 
-// Where the runner is now, and which places are near enough to draw.
+// Where the runner is now, and which places are near enough to draw. What he passes slowly at time ts is now at
+// passAt(ts) + ahead.
 export let here = 0
-export const walkTo = (t) => (here = roadAt(t))
+export let ahead = 0
+export const walkTo = (t) => {
+  here = roadAt(t)
+  ahead = here - passAt(t)
+  return here
+}
 export const near = (z, a = 1300) => Math.abs(z - here) < a
+
+// Seconds pass between one gate and the next, and from so far away you would not see it. So a landmark is drawn nearer
+// than it is, the more so the further it is away. For the last 300 it stands where it stands.
+export const landmark = (z) => {
+  const far = z - here - 300
+  return far > 0 ? here + 300 + 200 * Math.log(1 + far / 200) : z
+}
 
 export const each = (a, b, st, fn) => {
   for (let i = Math.max(0, Math.ceil((here - 1300 - a) / st)); a + i * st < Math.min(b, here + 1400); i++)

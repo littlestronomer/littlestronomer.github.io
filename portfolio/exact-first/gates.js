@@ -1,9 +1,9 @@
 import { print } from './boards.js'
-import { realTime } from './clock.js'
+import { alive } from './clock.js'
 import { gateGlass, mail, ourLetter, still, trader } from './drawings.js'
-import { box, calm, cam, canvas, ease, once, ramp, rand, stand, toCamera, wall, wide, word } from './engine.js'
+import { box, calm, cam, canvas, ease, once, RAD, ramp, rand, stand, toCamera, wall, wide, word } from './engine.js'
 import { BLUE, GOLD, GREEN, INK, ORANGE, RED, WHITE } from './palette.js'
-import { each, GATE_PLACE, GATE_TIME, here, near, PLACE, TITLE } from './road.js'
+import { each, GATE_PLACE, GATE_TIME, here, landmark, near, PLACE } from './road.js'
 
 const RULES = [
   [
@@ -276,12 +276,17 @@ const pine = () =>
 
 // Seven gates, one for each rule that is easy to miss.
 export function gates({ t }) {
-  GATE_PLACE.forEach((z, i) => {
-    if (near(z, 1250)) wall(-106, z, 106, z, 0, 168, gateTex(i, here > z - 30 ? 1 : 0), { fog: 2400 })
+  GATE_PLACE.forEach((place, i) => {
+    if (place - here > 3600) return
+    const z = landmark(place)
+    // In a tall picture the gate would fill the upper half and flash by. There you see through it when it comes that near.
+    const d = toCamera(0, z)[1]
+    const a = wide ? 1 : ramp(d, RAD * 0.6, RAD * 1.6)
+    if (near(z, 1250) && a > 0) wall(-106, z, 106, z, 0, 168, gateTex(i, here > z - 30 ? 1 : 0), { fog: 2400, a })
     const go = t - GATE_TIME[i]
     if (z - here < 700 && go < 0.6)
       wall(-73, z + 0.5, 73, z + 0.5, 0, 130, gateGlass(go <= 0 ? 0 : Math.min(7, 1 + Math.floor(go * 13))), {
-        a: ramp(z - here, 700, 520) * (1 - ramp(go, 0.12, 0.55)),
+        a: ramp(z - here, 700, 520) * (1 - ramp(go, 0.12, 0.55)) * (wide ? 1 : ramp(d, RAD * 0.3, RAD)),
       })
     if (near(z, 900)) {
       const s = i % 2 ? -1 : 1
@@ -291,19 +296,21 @@ export function gates({ t }) {
       wall(x - 23, q, x + 23, q, 1, 69, still('back', i % 4, 'r', 1), { a: ramp(d, 60, 110) })
     }
   })
-  GATE_PLACE.forEach((z, i) => {
-    const q = z + 150
+  GATE_PLACE.forEach((place, i) => {
+    if (place - here > 3600) return
+    const q = landmark(place + 700)
     if (near(q, 900) && q > cam.z) {
       const s = i % 2 ? 1 : -1
-      const x = wide ? s * 64 : s < 0 ? -24 : 50
+      // On the right they stand further out, or he would run in front of them.
+      const x = wide ? (s < 0 ? -64 : 128) : s < 0 ? -24 : 56
       const a = ramp(toCamera(x, q)[1], wide ? 70 : 126, wide ? 120 : 165)
-      if (a > 0) stand(demo(i, realTime(t) - realTime(TITLE)), x, 2, q, wide ? 1 : 0.8, { a })
+      if (a > 0) stand(demo(i, alive()), x, 2, q, wide ? 1 : 0.8, { a })
     }
   })
-  each(PLACE.rules, PLACE.proof - 160, 158, (z, i) => {
+  each(PLACE.rules, PLACE.proof - 160, 370, (z, i) => {
     for (const s of [-1, 1]) {
       stand(lantern(), s * 150, 0, z)
-      if (rand(i, s + 2) > 0.4) stand(pine(), s * (196 + rand(i) * 40), 0, z + 70, 1.15)
+      if (rand(i, s + 2) > 0.4) stand(pine(), s * (196 + rand(i) * 40), 0, z + 170, 1.15)
     }
   })
 }

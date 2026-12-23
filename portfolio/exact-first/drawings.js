@@ -1,9 +1,9 @@
 /* Everything that stands along the road, drawn once each on a small canvas. The people come from sprites.js. */
-import { box, canvas, clamp, dither, once, rand, word } from './engine.js'
+import { box, canvas, clamp, dither, once, rand, smeared, word } from './engine.js'
 import { BLUE, GOLD, GREEN, INK, ORANGE, RED, VIOLET, WHITE } from './palette.js'
 import { spr } from './sprites.js'
 
-export const facade = (i) =>
+const sharpFacade = (i) =>
   once('fac' + i, () =>
     canvas(128, 176 + Math.floor(rand(i, 8) * 4) * 16, (q) => {
       const h = q.canvas.height
@@ -36,14 +36,20 @@ export const facade = (i) =>
     }),
   )
 
-export const hallTex = () =>
+// Walls can be blurred, 0 to 6, for when they rush past. From 3 on the windows of a floor run into one another.
+const walls = (name, sharp, px) => (i, b) =>
+  b ? once(name + i + 'b' + b, () => smeared(sharp(i), b * px)) : sharp(i)
+
+export const facade = walls('fac', sharpFacade, 15)
+
+const sharpHall = () =>
   once('hall', () =>
-    canvas(128, 200, (q) => {
-      box(q, '#cbc4b4', 0, 0, 128, 200)
-      dither(q, '#a89f90', 0, 0, 128, 200, (x, y) => 0.1 + 0.5 * Math.abs(x - 0.5))
-      box(q, '#efe9da', 0, 0, 128, 6)
-      box(q, '#14122f', 0, 14, 128, 16)
-      for (let i = 0; i < 9; i++) box(q, i % 3 ? '#6fb7ff' : GOLD, 4 + i * 14, 18 + rand(i) * 4, 8, 2 + rand(i + 3) * 6)
+    canvas(192, 200, (q) => {
+      box(q, '#cbc4b4', 0, 0, 192, 200)
+      dither(q, '#a89f90', 0, 0, 192, 200, (x, y) => 0.1 + 0.5 * Math.abs(x - 0.5))
+      box(q, '#efe9da', 0, 0, 192, 6)
+      box(q, '#14122f', 0, 14, 192, 16)
+      for (let i = 0; i < 13; i++) box(q, i % 3 ? '#6fb7ff' : GOLD, 5 + i * 15, 18 + rand(i) * 4, 8, 2 + rand(i + 3) * 6)
       const A = (c, x, w, y) => {
         const r = w / 2
         for (let j = 0; j < 200 - y; j++) {
@@ -51,12 +57,14 @@ export const hallTex = () =>
           box(q, c, x + r - k, y + j, k * 2, 1)
         }
       }
-      A('#6d6558', 22, 84, 56)
-      A('#1a1738', 27, 74, 62)
-      dither(q, '#3a3180', 27, 110, 74, 90, (x, y) => y * 0.7)
-      box(q, '#8d8476', 0, 190, 128, 10)
+      A('#6d6558', 33, 126, 48)
+      A('#1a1738', 39, 114, 55)
+      dither(q, '#3a3180', 39, 112, 114, 88, (x, y) => y * 0.7)
+      box(q, '#8d8476', 0, 190, 192, 10)
     }),
   )
+
+export const hallTex = walls('hall', sharpHall, 6)
 
 export const column = () =>
   once('col', () =>
@@ -192,21 +200,23 @@ export const plate = (a, b, c, ink = INK) =>
 
 export const tag = (txt, c = WHITE) => word(txt, c, 16)
 
-export const chartTex = (i) =>
+const sharpChart = (i) =>
   once('ch' + i, () =>
-    canvas(74, 60, (q) => {
-      box(q, '#d5eeff', 0, 0, 74, 60)
-      box(q, '#0b1230', 2, 2, 70, 56)
-      for (let k = 1; k < 4; k++) box(q, '#1b2c5c', 2, 2 + k * 14, 70, 1)
-      for (let x = 4; x < 70; x++) {
-        const v = 30 + 12 * Math.sin(x / (7 + rand(i) * 6) + i) + 7 * Math.sin(x / 4 + i * 2)
+    canvas(150, 60, (q) => {
+      box(q, '#d5eeff', 0, 0, 150, 60)
+      box(q, '#0b1230', 2, 2, 146, 56)
+      for (let k = 1; k < 4; k++) box(q, '#1b2c5c', 2, 2 + k * 14, 146, 1)
+      for (let x = 4; x < 146; x++) {
+        const v = 30 + 12 * Math.sin(x / (14 + rand(i) * 12) + i) + 7 * Math.sin(x / 8 + i * 2)
         box(q, ORANGE, x, v - 2, 1, 6)
         box(q, BLUE, x, v - 1, 1, 3)
       }
-      box(q, BLUE, 56, 4, 14, 12)
-      for (let k = 0; k < 6; k++) box(q, WHITE, 58 + k * 1.7, k < 2 ? 9 + k * 2 : 13 - (k - 1) * 1.6, 2, 2)
+      box(q, BLUE, 132, 4, 14, 12)
+      for (let k = 0; k < 6; k++) box(q, WHITE, 134 + k * 1.7, k < 2 ? 9 + k * 2 : 13 - (k - 1) * 1.6, 2, 2)
     }),
   )
+
+export const chartTex = walls('ch', sharpChart, 5)
 
 export const bug = () =>
   once('bug', () =>

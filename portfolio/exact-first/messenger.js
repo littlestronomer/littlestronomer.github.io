@@ -1,5 +1,5 @@
 import { heapAt } from './boards.js'
-import { steps } from './clock.js'
+import { alive, steps } from './clock.js'
 import {
   bigPocket, filmGlass, ghost, GHOST_BLUES, ourLetter, pocket, runner, spark, tradePose,
 } from './drawings.js'
@@ -10,7 +10,7 @@ import {
 import { fighting } from './fight.js'
 import { behind, dash } from './opening.js'
 import { GOLD } from './palette.js'
-import { BREAK_END, BREAK_START, PLACE, roadAt, TITLE, yawAt } from './road.js'
+import { ahead, BREAK_END, BREAK_START, passAt, PLACE, roadAt, TITLE, yawAt } from './road.js'
 import { spr } from './sprites.js'
 
 // The figure in the glass, k = 0 where the runner stood, k = 1 where the film's figure stands.
@@ -62,9 +62,10 @@ export function messenger({ t, n, bw }, stops) {
   const nzz = n - sinYaw * late + landed * (PLACE.end - n) - behind(t)
   const pd = view == 'back' ? 7 : view == 'front' ? -7 : view == 'left' ? 1 : -1
   const pk = { x: nx + cosYaw * pd, y: 14 + up + hop, z: nzz - sinYaw * pd, k: 0.36 }
-  const over = (k) => ({ x: 0, y: up + 62 + (calm ? 0 : Math.sin(t * 3) * 1.2), z: nzz, k })
+  const over = (k) => ({ x: 0, y: up + 62 + Math.sin(alive() * 3) * 1.2, z: nzz, k })
   const OUT = [
-    [-99, 4.6, () => ({ x: -55, y: 50, z: roadAt(3.6) + 5, k: 0.6 })],
+    // In the trader's hand, until he is there. Then it flies after him.
+    [-99, 4.6, () => ({ x: -55, y: 50, z: (t < 3.6 ? roadAt(3.6) : passAt(3.6) + ahead) + 5, k: 0.6 })],
     [
       39.2,
       52.2,
@@ -97,12 +98,12 @@ export function messenger({ t, n, bw }, stops) {
         return stops.book && stops.book((bw - 12) / 2 - cw, (wide ? 104 : 128) - 30 - k * 9 - 3, wide ? 0.62 : 0.5)
       },
     ],
-    [172.7, 1e9, () => ({ x: nx - cosYaw * 15, y: up + 52, z: nzz + sinYaw * 15, k: 0.95 })],
+    [172.7, 1e9, () => ({ x: nx - cosYaw * 15, y: up + 52 + Math.sin(alive() * 3) * 1.2, z: nzz + sinYaw * 15, k: 0.95 })],
   ]
   let out = 0
   let L = { ...pk }
   for (const [a, b, f] of OUT)
-    if (t > a && t < b) {
+    if (t > a && t < b && !held) {
       const T = f()
       if (T) {
         out = ease(ramp(t, a, a + 0.75)) * (1 - ease(ramp(t, b - 0.75, b)))

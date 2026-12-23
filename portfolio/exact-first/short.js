@@ -67,6 +67,7 @@ export const rush = (s) => {
 }
 
 // While it races: streaks of light, and the sign for fast-forward.
+// SOUND: a rush of wind, as strong as rush(s).
 export function fastForward(s) {
   const a = rush(s)
   if (!a) return

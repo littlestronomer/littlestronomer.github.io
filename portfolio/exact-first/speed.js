@@ -12,8 +12,9 @@ import { say } from './signs.js'
 export function speed({ t, n, bw, drop }) {
   const stops = {}
   if (t > 89.86 && t < BREAK_START + 0.2) {
-    for (let i = 0; i < 250; i++) {
+    for (let i = 0; i < 1400; i++) {
       const z = PLACE.fast - 60 + rand(i) * (PLACE.glass - PLACE.fast + 100)
+      if (!near(z, 1500)) continue
       const s = i % 2 ? 1 : -1
       const l = 80 + rand(i + 3) * 240
       const y = 8 + rand(i + 5) * 170
@@ -162,22 +163,22 @@ export function speed({ t, n, bw, drop }) {
     // f. the book
     stops.book = board(t, 'book', 130.4, FIGHT, 133.8, bw, wide ? 110 : 134, wide ? 4 : 60 - drop * 0.58, bookDraw)
     if (t > 121.3 && t < BREAK_START)
-      for (let i = 0; i < 46; i++) {
-        const z = roadAt(123.6) + i * 40
-        if (z < PLACE.glass - 60 && near(z, 900)) {
-          const lit = z > n + 6 && roadAt(123.6) + (i >> 2) * 160 < n + 330
+      for (let i = 0; i < 90; i++) {
+        const z = roadAt(123.6) + i * 112
+        if (near(z, 900)) {
+          const lit = z > n + 6 && roadAt(123.6) + (i >> 2) * 448 < n + 800
           for (const x of [66, -66]) {
             block(
               x - 9,
               x + 9,
               z,
-              z + 22,
+              z + 62,
               0,
               lit ? 16 : 3,
               lit ? ['#d5eeff', '#4fa3ff', '#2f69e6'] : ['#12349a', '#0b2272', '#081a5c'],
             )
             if (lit && (i & 1) == x > 0) {
-              const [a, b] = onRoad(x, z + 11)
+              const [a, b] = onRoad(x, z + 31)
               stand(tag('+' + (40 + Math.floor(rand(i, x) * 60)), '#d5eeff'), a, 20, b, 0.8, {
                 whole: 1,
                 a: ramp(toCamera(a, b)[1], 90, 150),
