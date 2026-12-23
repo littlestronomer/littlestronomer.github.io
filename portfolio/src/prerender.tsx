@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import Notes from './content/Notes'
+import { BuiltNote, ContactNote, HelloNote, NowNote, PapersNote, StudyNote, WorkNote } from './content/Notes'
 import { LINKS, PROFILE, SITE_URL } from './content/profile'
 import HomePage from './home/HomePage'
+import TrophyShelf from './home/TrophyShelf'
+import Winners from './home/Winners'
 import WalkLayout from './horizon/WalkLayout'
 
 // Renders the site without a browser, for scripts/prerender.mjs. The HTML it fills in is what
@@ -38,10 +40,13 @@ export function structuredData() {
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'", '#39': "'", nbsp: ' ' }
 
-// Turns the notes' HTML into Markdown. It only needs to handle the few tags the notes use.
+// Turns the notes' HTML into Markdown. It only needs to handle the few tags the notes use. The
+// pictures of the projects and the cups on the shelf are left out; the words beside them say the same.
 function toMarkdown(html: string) {
   const absolute = (href: string) => (href.startsWith('/') ? new URL(href, SITE_URL).href : href)
   return html
+    .replace(/<a [^>]*aria-hidden="true"[^>]*>.*?<\/a>/g, '')
+    .replace(/<ul class="shelf">.*?<\/ul>/g, '')
     .replace(/<\/a>\s*<a /g, '</a>, <a ')
     .replace(/<a [^>]*?href="([^"]*)"[^>]*>(.*?)<\/a>/g, (_, href: string, text: string) => `[${text}](${absolute(href)})`)
     .replace(/<strong>(.*?)<\/strong>/g, '**$1**')
@@ -61,7 +66,22 @@ function toMarkdown(html: string) {
 
 /** /llms.txt: the whole site as Markdown, a convention some AI tools look for. */
 export function llmsText() {
-  const notes = toMarkdown(renderToStaticMarkup(<Notes />))
+  // Everything the home page says about me, in reading order.
+  const notes = toMarkdown(
+    renderToStaticMarkup(
+      <>
+        <HelloNote />
+        <Winners />
+        <PapersNote />
+        <WorkNote />
+        <BuiltNote />
+        <TrophyShelf />
+        <StudyNote />
+        <NowNote />
+        <ContactNote />
+      </>,
+    ),
+  )
   const link = (path: string) => new URL(path, SITE_URL).href
   return `${notes}
 
@@ -69,7 +89,7 @@ export function llmsText() {
 
 - [Portfolio](${SITE_URL}): these notes on a pixel-art night sky, next to a small neural network that trains live in the browser
 - [Flash-ABIDES: exact first, then fast](${link('/exact-first/')}): the project page for our 1st place at Agenthon 2026, one long pixel-art shot through a market simulator, up to 1,900 times faster than the original with the same result
-- [A data agent for Turkish finance](${link('/kkb/')}): the project page for our 1st place at the KKB Hackathon, with a Factorio-style factory behind the notes
-- [A walk along the water](${link('/walk/')}): my hobby corner, a painted shore that scrolls sideways, with a paper boat and nothing to read
+- [A data agent for Turkish finance](${link('/kkb/')}): the project page for our 1st place at the KKB Hackathon, told as one question that travels through a pixel-art harbour in one night
+- [A walk along the water](${link('/walk/')}): a slower page for fun, a painted shore that scrolls sideways, with a paper boat and nothing to read
 `
 }

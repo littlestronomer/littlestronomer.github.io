@@ -301,7 +301,6 @@
               Faruk Aytin and Muhammed Rüşen Birben, team “recently rejected”.
             </p>
             <p class="links">
-              <a href="https://github.com/Mfaytinn/flash-abides">See the code</a>
               <a href="https://www.agenthon.net/2026/results/">See the results</a>
               <a href="#for-engineers">For engineers</a>
             </p>
@@ -366,7 +365,6 @@
               <th scope="col">Largest market</th>
               <th scope="col">Average of 65</th>
               <th scope="col">Best market</th>
-              <th scope="col">Code</th>
             </tr>
           </thead>
           <tbody>
@@ -381,7 +379,6 @@
               <td data-label="Largest market"><span class="extra" style="--extra: 0.489">+50%</span></td>
               <td data-label="Average of 65"><span class="extra" style="--extra: 0.664">+68%</span></td>
               <td data-label="Best market"><span class="extra" style="--extra: 1.013">+103%</span></td>
-              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/streams.hpp">streams.hpp</a></td>
             </tr>
             <tr>
               <th scope="row">
@@ -393,7 +390,6 @@
               <td data-label="Largest market"><span class="extra" style="--extra: 0.401">+41%</span></td>
               <td data-label="Average of 65"><span class="extra" style="--extra: 0.211">+22%</span></td>
               <td data-label="Best market"><span class="extra" style="--extra: 0.404">+41%</span></td>
-              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/latency.hpp">latency.hpp</a></td>
             </tr>
             <tr>
               <th scope="row">
@@ -403,7 +399,6 @@
               <td data-label="Largest market"><span class="extra" style="--extra: 0.295">+30%</span></td>
               <td data-label="Average of 65"><span class="extra" style="--extra: 0.094">+10%</span></td>
               <td data-label="Best market"><span class="extra" style="--extra: 0.295">+30%</span></td>
-              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/eventwheel.hpp">eventwheel.hpp</a></td>
             </tr>
             <tr>
               <th scope="row">
@@ -416,7 +411,6 @@
               <td data-label="Largest market"><span class="extra" style="--extra: 0.034">+3%</span></td>
               <td data-label="Average of 65"><span class="extra" style="--extra: 0.104">+11%</span></td>
               <td data-label="Best market"><span class="extra" style="--extra: 0.225">+23%</span></td>
-              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/arena.hpp">arena.hpp</a></td>
             </tr>
             <tr>
               <th scope="row">
@@ -428,7 +422,6 @@
               <td data-label="Largest market"><span class="extra" style="--extra: 0.173">+18%</span></td>
               <td data-label="Average of 65"><span class="extra" style="--extra: 0.02">+2%</span></td>
               <td data-label="Best market"><span class="extra" style="--extra: 0.178">+18%</span></td>
-              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/drawstream.hpp">drawstream.hpp</a></td>
             </tr>
             <tr>
               <th scope="row">
@@ -438,7 +431,6 @@
               <td data-label="Largest market"><span class="extra" style="--extra: 0">−3%</span></td>
               <td data-label="Average of 65"><span class="extra" style="--extra: 0.023">+2%</span></td>
               <td data-label="Best market"><span class="extra" style="--extra: 0.635">+65%</span></td>
-              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/deferqueue.hpp">deferqueue.hpp</a></td>
             </tr>
             <tr>
               <th scope="row">
@@ -450,7 +442,6 @@
               <td data-label="Largest market"><span class="extra" style="--extra: 0.085">+9%</span></td>
               <td data-label="Average of 65"><span class="extra" style="--extra: 0.011">+1%</span></td>
               <td data-label="Best market"><span class="extra" style="--extra: 0.085">+9%</span></td>
-              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/src/sim.cpp">sim.cpp</a></td>
             </tr>
             <tr>
               <th scope="row">
@@ -462,7 +453,6 @@
               <td data-label="Largest market"><span class="extra" style="--extra: 0">0%</span></td>
               <td data-label="Average of 65"><span class="extra" style="--extra: 0">0%</span></td>
               <td data-label="Best market"><span class="extra" style="--extra: 0.083">+8%</span></td>
-              <td class="code"><a href="https://github.com/Mfaytinn/flash-abides/blob/main/include/t3/fastlog.hpp">fastlog.hpp</a></td>
             </tr>
           </tbody>
         </table>
@@ -501,23 +491,14 @@
           </dd>
         </dl>
 
-        <h3>Check it yourself</h3>
-        <p>Every switch is an environment variable. Run a market twice, once without the timing wheel, and compare:</p>
-        <pre><code>git clone https://github.com/Mfaytinn/flash-abides
-cd flash-abides
-make
-build/simulate simulate --config examples/scenario.json --out a/trace.parquet
-T3_NO_WHEEL=1 build/simulate simulate --config examples/scenario.json --out b/trace.parquet
-cmp a/trace.parquet b/trace.parquet &amp;&amp; echo same market</code></pre>
-        <p class="fine">
-          Needs Linux on a processor with AVX2, CMake 3.20 and a C++20 compiler. Your times will differ from the table:
-          we measured the program we submitted, which is built with profiles of real runs. The other switches:
-          <code>T3_NO_STREAM</code>, <code>T3_NO_LATENCY_THREAD</code>, <code>T3_NO_ARENA</code>,
-          <code>T3_NO_DRAW_THREAD</code>, <code>T3_NO_DEFERRAL</code>, <code>T3_NO_LANES</code>,
-          <code>T3_NO_FASTLOG</code>.
+        <h3>How we checked it</h3>
+        <p>
+          Against ABIDES: we ran 100 new markets in both, and every trade and every message matched. Against ourselves:
+          every trick has a switch, so we ran the 65 public markets with each trick off, and with all of them off, and
+          compared the files row by row. They were always the same.
         </p>
+        <p class="fine">The code of Flash-ABIDES is private, so there is nothing to download here.</p>
         <p class="links">
-          <a href="https://github.com/Mfaytinn/flash-abides">See the code</a>
           <a href="https://www.agenthon.net/2026/results/">See the results</a>
           <a href="#faster-than-that">Watch it again</a>
           <a href="/">Portfolio</a>

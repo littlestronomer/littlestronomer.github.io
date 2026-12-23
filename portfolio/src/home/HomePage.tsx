@@ -1,34 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import {
-  AwardsNote,
-  BuiltNote,
-  ContactNote,
-  HelloNote,
-  LatestCommits,
-  NowNote,
-  PapersNote,
-  StudyNote,
-  WorkNote,
-} from '../content/Notes'
-import { SITE_URL } from '../content/profile'
+import { BuiltNote, ContactNote, HelloNote, NowNote, PapersNote, StudyNote, WorkNote } from '../content/Notes'
 import BattleMap from './BattleMap'
 import Masthead from './Masthead'
+import { prefersReducedMotion } from './pixels'
 import SkyBackground from './SkyBackground'
 import { setTheme } from './theme'
 import { shiftTheme } from './themeShift'
 import TinyNet from './TinyNet'
+import TrophyShelf from './TrophyShelf'
 import { TurkHello, TurkNotes, TurkSide } from './TurkishNotes'
+import TwoSkies from './TwoSkies'
+import Winners from './Winners'
 
 const TABS = [
   { href: '#note-hello', label: 'About' },
-  { href: '#note-papers', label: 'Papers' },
+  { href: '#winners', label: 'Projects' },
+  { href: '#note-papers', label: 'Paper' },
   { href: '#note-work', label: 'Work' },
-  { href: '#note-built', label: 'Projects' },
-  { href: '#note-awards', label: 'Awards' },
+  { href: '#awards', label: 'Awards' },
   { href: '#note-study', label: 'Study' },
   { href: '#note-contact', label: 'Contact' },
-  { href: '/walk/', label: 'The walk' },
 ]
 
 // In the Turkish theme the page is about food, tea, customs and history instead.
@@ -67,38 +59,6 @@ const TURKISH_BUTTONS = [
   { file: 'tavla.png', alt: 'Şeş beş: a six and a five at tavla (backgammon)' },
   { file: 'trabzon.png', alt: 'Made in Trabzon' },
 ]
-
-const MY_BUTTON = `${SITE_URL}buttons/littlestronomer.png`
-const LINK_CODE = `<a href="${SITE_URL}"><img src="${MY_BUTTON}" width="88" height="31" alt="littlestronomer"></a>`
-
-function LinkToMe() {
-  const [copied, setCopied] = useState(false)
-  const copy = () => {
-    navigator.clipboard?.writeText(LINK_CODE).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    )
-  }
-
-  return (
-    <section className="box link-box" aria-labelledby="link-title">
-      <h2 id="link-title">Link to me</h2>
-      <img className="pixel-button" src="/buttons/littlestronomer.png" width={88} height={31} alt="littlestronomer" />
-      <p>Have a site of your own? You&apos;re welcome to put my button on it.</p>
-      {/* Said plainly, so that nobody takes the site for something made by hand. */}
-      <p className="link-notice">
-        I have to say, though, that I used AI to make this website. So it is okay if you hate me, as
-        long as it brings you some relief.
-      </p>
-      <pre className="link-code">
-        <code>{LINK_CODE}</code>
-      </pre>
-      <button type="button" className="pixel-action" onClick={copy}>
-        {copied ? 'Copied' : 'Copy the code'}
-      </button>
-    </section>
-  )
-}
 
 type TurkishSwitchProps = { on: boolean; onToggle: () => void }
 
@@ -151,7 +111,7 @@ function useCurrentNote(tabs: Tab[]) {
   const [current, setCurrent] = useState<string | null>(null)
   useEffect(() => {
     const notes = tabs.flatMap((tab) => {
-      const note = tab.href.startsWith('#') ? document.getElementById(tab.href.slice(1)) : null
+      const note = document.getElementById(tab.href.slice(1))
       return note ? [note] : []
     })
     // A note counts as current while it crosses a band about a third of the way down.
@@ -205,6 +165,14 @@ export default function HomePage() {
   const turkishSwitch = () => <TurkishSwitch on={turkish} onToggle={() => switchTo(!turkish)} />
   const tabs = turkish ? TURKISH_TABS : TABS
   const current = useCurrentNote(tabs)
+  // On a phone the tabs are wider than the screen, so the row slides to the one that is lit.
+  const row = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const tab = row.current?.querySelector<HTMLElement>('[aria-current]')
+    if (!row.current || !tab) return
+    const left = tab.offsetLeft - (row.current.clientWidth - tab.offsetWidth) / 2
+    row.current.scrollTo({ left, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
+  }, [current])
 
   return (
     <div className="home">
@@ -212,7 +180,7 @@ export default function HomePage() {
       <SkyBackground />
       <Masthead turkish={turkish} />
 
-      <nav className="tabs" aria-label="Sections">
+      <nav className="tabs" aria-label="Sections" ref={row}>
         {tabs.map((tab) => (
           <a key={tab.href} href={tab.href} aria-current={tab.href === `#${current}` ? 'location' : undefined}>
             {tab.label}
@@ -235,20 +203,18 @@ export default function HomePage() {
         <main className="home-body">
           <HelloNote />
           <TinyNet />
+          <Winners />
           <div className="home-notes">
-            <NowNote />
             <PapersNote />
             <WorkNote />
             <BuiltNote />
-            <AwardsNote />
             <StudyNote turkish={turkishSwitch()} />
-            <ContactNote commits={false} />
+            <NowNote />
           </div>
 
           <aside className="home-side" aria-label="Around the site">
-            <section className="box log-box">
-              <LatestCommits title="Training log" level={2} />
-            </section>
+            <TwoSkies />
+            <TrophyShelf />
 
             <section className="box card-box" aria-labelledby="card-title">
               <h2 id="card-title">Model card</h2>
@@ -257,36 +223,19 @@ export default function HomePage() {
                 <dt>Architecture</dt>
                 <dd>Biological neural network, about 86 billion neurons</dd>
                 <dt>Pretraining</dt>
-                <dd>AI and Data Engineering, Istanbul Technical University, 2022 to 2026</dd>
+                <dd>AI and Data Engineering, Istanbul Technical University</dd>
                 <dt>Fine-tuning</dt>
                 <dd>Computer science exchange term, University of Waterloo</dd>
                 <dt>Evaluation</dt>
-                <dd>4th place at NVIDIA MLSys 2026, Kaggle silver medal</dd>
-                <dt>Publications</dt>
-                <dd>A poster at Agenthon 2026, a NeurIPS workshop</dd>
+                <dd>1st of 55 at Agenthon 2026, 1st at the KKB Hackathon</dd>
                 <dt>Languages</dt>
                 <dd>{turkishSwitch()}, English; Japanese and Chinese still training</dd>
                 <dt>Intended use</dt>
-                <dd>Research collaborations, internships and ML systems roles</dd>
+                <dd>Internships, ML systems roles and research</dd>
               </dl>
             </section>
-
-            <section className="box walk-box" aria-labelledby="walk-title">
-              <h2 id="walk-title">Hobby corner</h2>
-              <a className="walk-picture" href="/walk/">
-                <img src="/images/walk.png" width={288} height={96} alt="" />
-              </a>
-              <p>
-                A slower page I made for fun: a walk along a painted shore, with drifting clouds, a
-                paper boat and a paper plane.
-              </p>
-              <p>
-                <a href="/walk/">Take the walk</a>
-              </p>
-            </section>
-
-            <LinkToMe />
           </aside>
+          <ContactNote />
         </main>
       )}
 
@@ -319,9 +268,9 @@ export default function HomePage() {
           <p>Göktürk Batın Dervişoğlu, 2026. Güle güle: go smiling.</p>
         ) : (
           <p>
-            Göktürk Batın Dervişoğlu, 2026. The network at the top trains on your own device, and the
-            constellations behind the page light up when you touch them. The galaxies, nebulae and
-            star clusters beside them are where they are in the real sky.
+            Göktürk Batın Dervişoğlu, 2026. The constellations behind the page light up when you touch
+            them, and the galaxies beside them are where they are in the real sky. I made this site
+            with the help of AI. There is also a slower page, for fun: <a href="/walk/">take the walk</a>.
           </p>
         )}
       </footer>

@@ -44,9 +44,10 @@ const SCALE = 2
 const HOME_IN_WINDOW = 0.45
 /**
  * Where in the open stretch of the sidebar's column each constellation of that lane stands,
- * from its top (0) to its bottom (1), if the stretch is at least so many pixels tall.
+ * from its top (0) to its bottom (1), if the stretch is at least so many pixels tall, and how
+ * tall it has to be for one of them alone.
  */
-const SIDE_STRETCH = { places: [0.16, 0.64], least: 420 }
+const SIDE_STRETCH = { places: [0.16, 0.64], least: 420, leastForOne: 240 }
 /**
  * The glow of a constellation that is in place. It comes into place once it is this much in
  * place, and can do so again after it has fallen back to the second amount. A crest of light
@@ -201,16 +202,19 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
 
     // The constellations of the sidebar's lane stand in the open stretch of its column, below
     // its last box, one above the other, and line up together when that stretch is in the
-    // middle of the window. Without such a stretch they stand where their own places put them.
+    // middle of the window. In a shorter stretch only the last of them stands, in its middle.
+    // Without room for even one they stand where their own places put them.
     const lastBox = document.querySelector('.home-side > :last-child')?.getBoundingClientRect()
     const stretch = sideBox && lastBox ? { top: lastBox.bottom + window.scrollY, tall: sideBox.bottom - lastBox.bottom } : null
     const middles: Record<string, number> = {}
     let sideHome: number | null = null
-    if (moving && stretch && stretch.tall >= SIDE_STRETCH.least) {
+    if (moving && stretch && stretch.tall >= SIDE_STRETCH.leastForOne) {
       const home = Math.min(travel, Math.max(0, stretch.top + stretch.tall / 2 - windowHeight / 2))
       sideHome = home
-      CONSTELLATIONS.filter((chart) => chart.lane === 'side').forEach((chart, i) => {
-        const onPage = stretch.top + stretch.tall * (SIDE_STRETCH.places[i] ?? 0.5)
+      const charts = CONSTELLATIONS.filter((chart) => chart.lane === 'side')
+      const roomForAll = stretch.tall >= SIDE_STRETCH.least
+      charts.slice(roomForAll ? 0 : -1).forEach((chart, i) => {
+        const onPage = stretch.top + stretch.tall * (roomForAll ? (SIDE_STRETCH.places[i] ?? 0.5) : 0.5)
         middles[chart.name] = (onPage - home * (1 - slide)) / SCALE
       })
     }
