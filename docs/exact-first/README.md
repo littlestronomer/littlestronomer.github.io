@@ -37,7 +37,7 @@ He has to look like he is running, and the captions need time. So `road.js` has 
 ## The sound
 Play starts it and Pause stops it, and a speech bubble above Play says so beforehand. It comes from `portfolio/exact-first/sound/`: `film.mp3` for the whole film and `short.mp3` for the one-minute version (m4a, ogg and wav work too). To change it, replace the file; `sound.js` finds it by its name. Without `film.mp3` the bubble is gone as well, and a version without a file is silent. Scrolling by hand has no sound.
 
-The music is an NES version of a song that belongs to others, so the files are not in the repository (`.gitignore`). Without them the site has no bubble and no sound. They go online when the owners have allowed this version in writing.
+The music is an NES version of a song that belongs to others. The owners have allowed this version, so ask them again before putting a different one online.
 
 Its bars are put in the order of the film, so that a drop falls on the bursting glass and the last hit on the end. These are the moments a sound can go with; in the code they are marked with `SOUND:`.
 
