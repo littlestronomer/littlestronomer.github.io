@@ -1,25 +1,30 @@
-"""Draws the portfolio's pixel art: 88x31 buttons, the walk's thumbnail, a star tile for the
-background and the link preview.
+"""Draws the portfolio's pixel art: 88x31 buttons, a star tile for the background and the link
+preview. It also packs the pixel font of the headings.
 
-Usage: python scripts/make_pixel_assets.py   (needs Pillow and NumPy)
+Usage: python scripts/make_pixel_assets.py   (needs Pillow, NumPy and fonttools[woff])
 
 Text in the buttons uses Silkscreen, a pixel font made for 8px, so every letter lands on
-whole pixels. The preview uses Pixelify Sans, which has the Turkish letters in my name. Both
-fonts are in scripts/fonts under the SIL Open Font License.
+whole pixels. The headings and the preview use Night Pixel, which is Pixelify Sans with a few
+letters redrawn. Both fonts are in scripts/fonts under the SIL Open Font License.
 """
 
+import io
 import math
 import random
 from pathlib import Path
 
 import numpy as np
+from fontTools import subset
+from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / "scripts" / "fonts"
 BUTTONS = ROOT / "public" / "buttons"
 PICTURES = ROOT / "public" / "images" / "turk"
-PAINTING = ROOT / "src" / "horizon" / "assets" / "painting.jpg"
+# The font of the Flash-ABIDES page: Pixelify Sans with a B that does not look like a G, among others.
+ABIDES_FONT = ROOT.parent / "docs" / "exact-first" / "camera-src" / "AbidesPixel.ttf"
 
 SILKSCREEN = ImageFont.truetype(str(FONTS / "Silkscreen-Regular.ttf"), 8)
 SILKSCREEN_BIG = ImageFont.truetype(str(FONTS / "Silkscreen-Regular.ttf"), 16)
@@ -1213,17 +1218,28 @@ def cursors():
     return sorted(CURSORS)
 
 
-def walk_thumbnail():
-    """The painting as pixel art: cropped, shrunk and reduced to a few colors."""
-    painting = Image.open(PAINTING).convert("RGB")
-    w, h = painting.size
-    crop_w = h * 3
-    left = round(min(max(0, w * 0.33 - crop_w / 2), w - crop_w))
-    small = painting.crop((left, 0, left + crop_w, h)).resize((144, 48), Image.Resampling.LANCZOS)
-    small = small.quantize(colors=28, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    out = ROOT / "public" / "images" / "walk.png"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    small.save(out, optimize=True)
+def night_pixel():
+    """The font of the headings. At small sizes the C closed up into an O, so here its mouth is wider."""
+    font = TTFont(ABIDES_FONT)
+    c = font["glyf"]["C"]
+    mouth = {337: 424, 288: 200}
+    c.coordinates = GlyphCoordinates([(x, mouth.get(y, y)) for x, y in c.coordinates])
+    for record in font["name"].names:
+        if record.nameID in (1, 3, 4, 6, 16):
+            record.string = "NightPixel" if record.nameID in (3, 6) else "Night Pixel"
+    return font
+
+
+def web_font():
+    font = night_pixel()
+    options = subset.Options(flavor="woff2", layout_features=[], name_IDs=["*"], notdef_outline=True)
+    subsetter = subset.Subsetter(options)
+    # Latin with the Turkish letters, and the few signs the headings use.
+    subsetter.populate(unicodes=[*range(0x20, 0x180), 0xD7, 0x2013, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026])
+    subsetter.subset(font)
+    font.flavor = "woff2"
+    out = ROOT / "src" / "home" / "assets" / "NightPixel.woff2"
+    font.save(out)
     return out
 
 
@@ -1266,13 +1282,13 @@ def preview_image():
 
     image = art.resize((width * scale, height * scale), Image.Resampling.NEAREST).crop((0, 0, 1200, 630))
     draw = ImageDraw.Draw(image)
-    pixelify = ImageFont.truetype(str(FONTS / "PixelifySans.ttf"), 64)
-    pixelify.set_variation_by_axes([600])
-    small = ImageFont.truetype(str(FONTS / "PixelifySans.ttf"), 34)
+    letters = io.BytesIO()
+    night_pixel().save(letters)
+    large, small = (ImageFont.truetype(io.BytesIO(letters.getvalue()), size) for size in (64, 34))
     tiny = ImageFont.truetype(str(FONTS / "Silkscreen-Regular.ttf"), 24)
     draw.text((64, 120), "littlestronomer", fill=rgb(GOLD), font=tiny)
-    draw.text((64, 160), "Göktürk Batın", fill=rgb(TEXT), font=pixelify)
-    draw.text((64, 232), "Dervişoğlu", fill=rgb(TEXT), font=pixelify)
+    draw.text((64, 160), "Göktürk Batın", fill=rgb(TEXT), font=large)
+    draw.text((64, 232), "Dervişoğlu", fill=rgb(TEXT), font=large)
     draw.text((64, 330), "AI engineering student, working on", fill=rgb(MUTED), font=small)
     draw.text((64, 372), "ML systems, speech AI and fast inference", fill=rgb(MUTED), font=small)
     out = ROOT / "public" / "og-portfolio.png"
@@ -1304,7 +1320,7 @@ def main():
     print("buttons:", ", ".join(buttons))
     print("pictures:", ", ".join(turkish_pictures()))
     print("cursors:", ", ".join(cursors()))
-    print(walk_thumbnail())
+    print(web_font())
     print(star_tile())
     print(preview_image())
 

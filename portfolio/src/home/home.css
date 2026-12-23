@@ -1,6 +1,14 @@
 /* The portfolio: a night sky drawn in pixels. Indigo for the night, star yellow for what
    matters most, and the network's blue and orange for its two kinds of dots. Headings and
    labels use the pixel font; reading text uses a font made for legibility. */
+@font-face {
+  font-family: 'Night Pixel';
+  src: url('./assets/NightPixel.woff2') format('woff2');
+  /* One weight does for all, so the browser never thickens the letters itself. */
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --night: #100f2b;
@@ -15,14 +23,14 @@
   --link: #8fd4ff;
   --blue: #4aa8ff;
   --orange: #ff944d;
-  --live: #7dffb0;
   --ink: #05040f;
-  --font-pixel: 'Pixelify Sans', 'Courier New', monospace;
+  --font-pixel: 'Night Pixel', 'Courier New', monospace;
   --font-body: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
-  --font-code: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
   /* The size of one pixel in the frames around boxes. */
   --px: 3px;
   --gap: 28px;
+  /* Where the tabs stop when the page scrolls under them. */
+  --tabs-top: 0px;
   /* Title bars, and the text that sits on bars and on line-colored fills. */
   --bar: var(--panel-raised);
   --on-bar: var(--text);
@@ -56,12 +64,13 @@
   --link: #fff;
   --blue: #fff;
   --orange: #ffb3b8;
-  --live: #fff;
   --ink: #6a040b;
   --bar: #fff;
   --on-bar: #c8091a;
   --on-line: #c8091a;
   --link-line: rgb(255 255 255 / 0.6);
+  /* Under the banner. */
+  --tabs-top: 43px;
   --glow: rgb(255 255 255 / 0.9);
   --sparkle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23e30a17' d='M1 0h4v1H1zM0 1h2v5H0zM1 6h4v1H1zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6z'/%3E%3C/svg%3E");
   --bullet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M1 0h4v1H1zM0 1h2v5H0zM1 6h4v1H1zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6z'/%3E%3C/svg%3E");
@@ -101,6 +110,8 @@ html {
   background: var(--night) url('./assets/stars-tile.png') 0 0 / 192px 192px repeat;
   image-rendering: pixelated;
   cursor: var(--cursor-arrow);
+  /* Whatever the page scrolls to stops below the tabs. */
+  scroll-padding-top: calc(var(--tabs-top) + 4.4rem);
 }
 
 /* The cursor is an arrow, a pointing hand over whatever can be clicked, and a bar over text
@@ -369,7 +380,6 @@ a:hover {
 /* A pixel frame: the box copied one "pixel" out on each side, which leaves the corners
    notched, plus a hard shadow below and to the right. */
 .masthead,
-.tabs a,
 .note,
 .box,
 .net-controls button,
@@ -438,21 +448,39 @@ a:hover {
   text-shadow: 2px 2px 0 var(--ink);
 }
 
-/* Section links, as a row of pixel tabs. */
+/* Section links, as one bar of tabs that stays at the top while the page scrolls. */
 .tabs {
+  position: sticky;
+  z-index: 4;
+  top: var(--tabs-top);
   display: flex;
-  flex-wrap: wrap;
-  gap: 14px 12px;
-  margin: 26px 3px 0;
+  margin-top: 26px;
+  background: var(--panel);
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--line),
+    0 var(--px) 0 0 var(--line),
+    calc(-1 * var(--px)) 0 0 0 var(--line),
+    var(--px) 0 0 0 var(--line),
+    0 12px 18px rgb(5 4 15 / 0.7);
 }
 
 .tabs a {
-  padding: 5px 12px 6px;
-  background: var(--panel);
+  flex: 1;
+  padding: 8px 12px 9px;
   color: var(--text);
   font-family: var(--font-pixel);
   font-size: 1.05rem;
+  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabs a + a {
+  border-left: 2px solid var(--line-dim);
+}
+
+.tabs a:focus-visible {
+  outline-offset: -3px;
 }
 
 .tabs a:hover {
@@ -466,28 +494,60 @@ a:hover {
   color: var(--on-line);
 }
 
-/* Desktop: the introduction and the live network side by side, then the notes on the left
-   and the rest of the sidebar on the right. The sidebar's second row starts right under the
-   network, and the notes right under the introduction, whichever is taller. */
+/* Desktop: the introduction and the live network side by side, then the two projects that won
+   across the page, then the notes on the left and the sidebar on the right. Below the sidebar's
+   last box the column stays open, for two of the constellations (see skyBackground.ts). */
 .home-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas:
+    'hello net'
+    'winners winners'
+    'notes side'
+    'contact side';
+  gap: var(--gap);
+  margin-top: 34px;
+}
+
+/* The Turkish theme has a tall box in the network's place and nothing across the page. Its
+   notes start right under the introduction, and its sidebar right under the tall box. */
+:root[data-theme='turk'] .home-body {
   grid-template-rows: auto auto 1fr;
   grid-template-areas:
     'hello net'
     'notes net'
     'notes side';
-  gap: var(--gap);
-  margin-top: 34px;
 }
 
+/* The introduction is as tall as the network beside it, with the links at its foot. Beside a
+   box that is much taller it keeps its own height. */
 .note-hello {
   grid-area: hello;
+  display: flex;
+  flex-direction: column;
+}
+
+.note-hello .note-highlights {
+  margin-top: 0.4rem;
+}
+
+.note-hello .note-links {
+  margin-top: auto;
+}
+
+:root[data-theme='turk'] .note-hello,
+.home-body:has(.net-why[open]) .note-hello {
   align-self: start;
 }
 
 .net-box {
   grid-area: net;
+  align-self: start;
+}
+
+.note-contact {
+  grid-area: contact;
   align-self: start;
 }
 
@@ -512,7 +572,6 @@ a:hover {
   margin: 0;
   padding: var(--pad);
   background: var(--panel);
-  scroll-margin-top: 20px;
 }
 
 .net-box,
@@ -671,11 +730,117 @@ a:hover {
   margin: 0;
 }
 
-.note-kaggle {
-  margin-top: 1.5rem;
-  padding: 10px 14px;
-  background: var(--night-deep);
-  box-shadow: inset 0 0 0 2px var(--line-dim);
+/* The two projects that won, side by side. */
+.winners {
+  grid-area: winners;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.winner {
+  --scale: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.winner:hover {
+  --line: var(--star);
+}
+
+/* The picture is 300 by 114 pixels, and each of them is drawn as a whole number of screen
+   pixels. What is wider than the box is cut off on both sides. */
+.winner-picture {
+  position: relative;
+  display: block;
+  height: calc(114px * var(--scale));
+  overflow: hidden;
+  border-bottom: var(--px) solid var(--line);
+  box-sizing: content-box;
+}
+
+.winner-picture img {
+  position: absolute;
+  left: 50%;
+  width: calc(300px * var(--scale));
+  height: 100%;
+  translate: -50% 0;
+  image-rendering: pixelated;
+}
+
+.winner-prize {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  padding: 3px 11px 5px;
+  background: var(--star);
+  color: #2a1c05;
+  font-family: var(--font-pixel);
+  font-size: 1.15rem;
+  line-height: 1.2;
+  box-shadow:
+    0 -3px 0 0 var(--ink),
+    0 3px 0 0 var(--ink),
+    -3px 0 0 0 var(--ink),
+    3px 0 0 0 var(--ink);
+}
+
+.winner-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 18px var(--pad) var(--pad);
+}
+
+.winner-words h3 {
+  margin: 0 0 0.15rem;
+  font-family: var(--font-pixel);
+  font-weight: 500;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.winner-words h3 a {
+  color: var(--star);
+  text-decoration-color: transparent;
+}
+
+.winner-words h3 a:hover {
+  text-decoration-color: currentColor;
+}
+
+.winner-words p {
+  margin: 0 0 0.9rem;
+}
+
+.winner-words .winner-go {
+  margin: auto 3px 3px;
+}
+
+/* The smaller projects, two to a row. */
+.note-projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 26px;
+}
+
+.note-projects section {
+  display: flex;
+  flex-direction: column;
+}
+
+.note-projects h3 {
+  margin-top: 0;
+}
+
+.note-projects p {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.note-projects .note-links {
+  margin: auto 0 0;
 }
 
 /* The live network. */
@@ -690,6 +855,7 @@ a:hover {
 }
 
 .net-map {
+  width: 216px;
   aspect-ratio: 1;
   box-shadow: 0 0 0 2px var(--line-dim);
 }
@@ -745,6 +911,28 @@ a:hover {
   line-height: 1.55;
 }
 
+/* What the network does and how to read it, for whoever asks. */
+.net-why {
+  margin-top: 14px;
+}
+
+.net-why summary {
+  color: var(--link);
+  font-family: var(--font-pixel);
+}
+
+.net-why summary:hover {
+  color: var(--star);
+}
+
+.net-why[open] summary {
+  margin-bottom: 10px;
+}
+
+.net-why > :last-child {
+  margin-bottom: 0;
+}
+
 .net-graph-wrap {
   position: relative;
   width: 288px;
@@ -786,6 +974,11 @@ a:hover {
   font-family: var(--font-pixel);
   font-size: 1rem;
   cursor: var(--cursor-hand);
+}
+
+a.pixel-action {
+  display: inline-block;
+  text-decoration: none;
 }
 
 .net-controls button:hover,
@@ -1118,72 +1311,132 @@ html.cursor-away * {
   font-size: 1.02rem;
 }
 
-/* The training log: my latest commits, as they happen. */
-.log-box {
+/* The race between the two simulators, as two skies that fill with stars. */
+.skies-box p {
+  margin: 0 0 14px;
+  font-size: 0.97rem;
+  line-height: 1.55;
+}
+
+.skies-box figure {
+  margin: 0 0 14px;
+}
+
+.skies-box canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 2px var(--line-dim);
+}
+
+.skies-box figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 6px;
+  font-family: var(--font-pixel);
+}
+
+.skies-box figcaption b {
+  font-weight: 500;
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.sky-fast {
+  color: var(--link);
+}
+
+.sky-slow {
+  color: var(--orange);
+}
+
+.sky-progress {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
   background: var(--night-deep);
+  box-shadow: 0 0 0 2px var(--line-dim);
 }
 
-.log-box > p {
-  margin: 0 0 0.7rem;
+.sky-progress span {
+  display: block;
+  height: 100%;
+  background: var(--orange);
 }
 
-.log-box > :last-child {
-  margin-bottom: 0;
+.skies-box .skies-note {
+  margin: 0;
+  color: var(--muted);
 }
 
-.note-commits {
-  display: grid;
-  gap: 0.8rem;
-  margin: 0 0 0.9rem;
-  padding: 0;
+/* The trophy shelf: wooden boards, each with its cups and medals standing on it. */
+.shelf {
+  display: flex;
+  justify-content: space-evenly;
+  margin: 0 0 16px;
+  padding: 4px 6px 0;
   list-style: none;
+  border-bottom: 6px solid #6a4a32;
+  box-shadow:
+    0 3px 0 0 #3d2a1e,
+    0 6px 0 0 var(--ink);
 }
 
-.note-commits li {
-  position: relative;
-  display: grid;
-  padding-left: 16px;
-  line-height: 1.45;
+.shelf li {
+  display: flex;
 }
 
-.note-commits li::before {
-  content: '>';
-  position: absolute;
-  left: 0;
-  color: var(--blue);
+.shelf button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 8px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
   font-family: var(--font-pixel);
+  font-size: 0.95rem;
+  line-height: 1.2;
 }
 
-.note-commits .note-meta {
+.shelf svg {
+  display: block;
+}
+
+.shelf button:hover,
+.shelf button[aria-pressed='true'] {
+  color: var(--star);
+}
+
+/* The trophy whose story is told is lifted a little and shines. */
+.shelf button[aria-pressed='true'] svg {
+  translate: 0 -3px;
+  filter: drop-shadow(0 0 7px rgb(255 231 163 / 0.55));
+}
+
+.shelf-story {
+  margin-top: 22px;
+  padding: 11px 13px 12px;
+  background: var(--night-deep);
+  box-shadow: inset 0 0 0 2px var(--line-dim);
+}
+
+.shelf-story h3 {
+  margin: 0 0 3px;
+  color: var(--star);
   font-family: var(--font-pixel);
-  font-size: 0.82rem;
+  font-weight: 500;
+  font-size: 1.02rem;
+  line-height: 1.3;
 }
 
-.note-commits li.is-new {
-  animation: arrive 2s ease-out;
-}
-
-@keyframes arrive {
-  from {
-    background: rgb(255 231 163 / 0.2);
-  }
-}
-
-.live-dot {
-  display: inline-block;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  background: var(--live);
-  box-shadow: 0 0 8px var(--live);
-  animation: blink 1.6s steps(1, end) infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.25;
-  }
+.shelf-story p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 /* My résumé, written up the way a model on a hub describes itself. */
@@ -1213,69 +1466,10 @@ html.cursor-away * {
   margin-bottom: 0;
 }
 
-/* The hobby corner, with the painting as pixel art. */
-.walk-picture {
-  display: block;
-  margin-bottom: 12px;
-}
-
-.walk-picture img {
-  display: block;
-  width: 100%;
-  height: auto;
-  image-rendering: pixelated;
-  box-shadow: 0 0 0 2px var(--line-dim);
-}
-
-.walk-box p,
-.link-box p {
-  margin: 0 0 0.7rem;
-  font-size: 0.97rem;
-}
-
-.walk-box > :last-child,
-.link-box > :last-child {
-  margin-bottom: 0;
-}
-
 /* 88×31 buttons keep their pixels sharp at any size. */
 .pixel-button {
   display: block;
   image-rendering: pixelated;
-}
-
-.link-box .pixel-button {
-  width: 176px;
-  height: 62px;
-  margin-bottom: 12px;
-}
-
-/* A notice set apart from the rest of the box, with a bright bar down its side, so that it is
-   not missed. */
-.link-box .link-notice {
-  margin-bottom: 14px;
-  padding: 9px 12px 10px 17px;
-  background: var(--night-deep);
-  box-shadow:
-    inset 0 0 0 2px var(--line-dim),
-    inset 7px 0 0 0 var(--star);
-}
-
-.link-code {
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  background: var(--night-deep);
-  box-shadow: inset 0 0 0 2px var(--line-dim);
-  color: var(--muted);
-  font-family: var(--font-code);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.link-box .pixel-action {
-  margin: 0 3px 3px;
 }
 
 /* The footer: a strip of buttons sliding by, old-web style. */
@@ -1335,11 +1529,6 @@ html.cursor-away * {
     width: auto;
   }
 
-  .live-dot,
-  .note-commits li.is-new {
-    animation: none;
-  }
-
   .button-wall li[aria-hidden='true'] {
     display: none;
   }
@@ -1350,13 +1539,95 @@ html.cursor-away * {
   margin: 22px auto 0;
 }
 
-/* Tablets and phones: one column. The network follows the introduction, then the notes, then
-   the sidebar. */
+/* A laptop's window is low, so the top of the page is too: the projects that won show their
+   heads before anyone scrolls. */
+@media (min-width: 900px) and (max-height: 1100px) {
+  .masthead {
+    height: 184px;
+  }
+
+  .masthead-words {
+    top: 34px;
+  }
+
+  .tabs {
+    margin-top: 20px;
+  }
+
+  .home-body {
+    margin-top: 26px;
+  }
+}
+
+/* Bigger screens get more of the page: wider first, then with larger text as well. */
+@media (min-width: 1800px) {
+  .home {
+    max-width: 1240px;
+  }
+}
+
+@media (min-width: 2800px) {
+  html {
+    font-size: 21px;
+  }
+
+  .home {
+    --gap: 36px;
+    max-width: 1680px;
+  }
+
+  .home-body {
+    grid-template-columns: minmax(0, 1fr) 464px;
+  }
+
+  .winner {
+    --scale: 3;
+  }
+
+  .net-map {
+    width: 288px;
+  }
+
+  .net-graph,
+  .net-graph-wrap {
+    width: 432px;
+  }
+
+  .shelf svg {
+    width: 64px;
+    height: auto;
+  }
+}
+
+/* Tablets and phones: one column. The projects that won follow the introduction, then the
+   network, the notes and the sidebar. */
 @media (max-width: 899px) {
   .home-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
+    grid-template-areas: 'hello' 'winners' 'net' 'notes' 'side' 'contact';
+  }
+
+  :root[data-theme='turk'] .home-body {
+    grid-template-rows: none;
     grid-template-areas: 'hello' 'net' 'notes' 'side';
+  }
+
+  /* When the tabs do not fit, the bar slides sideways. */
+  .tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* The page is wide here and the sidebar is not at its side, so the two skies share a row. */
+  .skies-box {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    column-gap: 18px;
+  }
+
+  .skies-box > :is(h2, p) {
+    grid-column: 1 / -1;
   }
 
   .net-box {
@@ -1387,18 +1658,33 @@ html.cursor-away * {
     font-size: 1.02rem;
   }
 
-  .tabs {
-    gap: 12px 11px;
-  }
-
   .tabs a {
-    padding: 3px 8px 4px;
+    padding: 7px 11px 8px;
     font-size: 0.92rem;
   }
 
-  /* Phones fit two rows of four; the résumé is linked again in the introduction just below. */
-  .tabs a[href$='.pdf'] {
-    display: none;
+  .winners,
+  .note-projects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* In one column the pictures are as wide as the page, so their pixels grow and shrink with it. */
+@media (max-width: 719px) {
+  .winner {
+    --scale: 2.5;
+  }
+}
+
+@media (max-width: 632px) {
+  .winner {
+    --scale: 2;
+  }
+}
+
+@media (max-width: 480px) {
+  .winner {
+    --scale: 1.5;
   }
 }
 
@@ -1447,16 +1733,50 @@ html.cursor-away * {
   .masthead,
   .tabs,
   .net-box,
-  .home-side,
+  .winner-picture,
+  .winner-go,
+  .skies-box,
+  .shelf,
+  .card-box,
   .home-footer {
     display: none;
   }
 
-  .home-body {
+  .home-body,
+  .home-side,
+  .winners,
+  .note-projects {
     display: block;
   }
 
-  .note {
+  /* On paper every story is told, each with its place. */
+  .shelf-story {
+    display: block;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .shelf-story > * {
+    visibility: visible;
+  }
+
+  :is(.shelf-story, .winner) .visually-hidden {
+    position: static;
+    clip-path: none;
+  }
+
+  .winner-words {
+    padding: 0;
+  }
+
+  .note-projects section,
+  .shelf-story > * {
+    margin-bottom: 0.8rem;
+  }
+
+  .note,
+  .box {
     margin-bottom: 1.5rem;
     padding: 0;
     background: none;
@@ -1464,15 +1784,20 @@ html.cursor-away * {
     break-inside: avoid;
   }
 
-  .note > h2:first-child {
+  .note > h2:first-child,
+  .box > h2:first-child {
     margin: 0 0 0.5rem;
     padding: 0;
     border: 0;
     background: none;
   }
 
+  .note > h2:first-child,
+  .box > h2:first-child,
   .note h3,
   .note-hello h1,
+  .winner-words h3 a,
+  .shelf-story h3,
   .note-highlights strong,
   .note-toolbox-list dt {
     color: #000;

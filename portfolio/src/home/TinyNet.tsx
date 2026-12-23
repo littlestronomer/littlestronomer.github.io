@@ -62,25 +62,6 @@ export default function TinyNet() {
           <dd>{status.accuracy === null ? '–' : `${Math.round(status.accuracy * 100)}%`}</dd>
         </div>
       </dl>
-      <p className="net-caption">
-        This is a real neural network, training in your browser as you read. It only knows where
-        each dot is, and learns to color the map: blue where blue dots belong, orange where orange
-        ones do. Once it gets them right, it moves on to a harder puzzle.
-      </p>
-      <div className="net-graph-wrap">
-        <canvas ref={graph} className="net-graph" width={GRAPH_WIDTH} height={GRAPH_HEIGHT} aria-hidden="true" />
-        <p className="net-layers" aria-hidden="true">
-          {graphColumns().map((center, layer) => (
-            <span key={layer} style={{ left: `${center * 100}%` }}>
-              {LAYER_NAMES[layer]}
-            </span>
-          ))}
-        </p>
-      </div>
-      <p className="net-caption">
-        Each square is one neuron, showing which parts of the map make it fire. The lines are the
-        weights between them: blue ones add, orange ones subtract, and brighter ones count for more.
-      </p>
       <div className="net-controls">
         {!still && (
           <button type="button" onClick={togglePause}>
@@ -91,6 +72,28 @@ export default function TinyNet() {
           Next puzzle
         </button>
       </div>
+      <details className="net-why">
+        <summary>What am I looking at?</summary>
+        <p className="net-caption">
+          This is a real neural network, training in your browser as you read. It only knows where
+          each dot is, and learns to color the map: blue where blue dots belong, orange where orange
+          ones do. Once it gets them right, it moves on to a harder puzzle.
+        </p>
+        <div className="net-graph-wrap">
+          <canvas ref={graph} className="net-graph" width={GRAPH_WIDTH} height={GRAPH_HEIGHT} aria-hidden="true" />
+          <p className="net-layers" aria-hidden="true">
+            {graphColumns().map((center, layer) => (
+              <span key={layer} style={{ left: `${center * 100}%` }}>
+                {LAYER_NAMES[layer]}
+              </span>
+            ))}
+          </p>
+        </div>
+        <p className="net-caption">
+          Each square is one neuron, showing which parts of the map make it fire. The lines are the
+          weights between them: blue ones add, orange ones subtract, and brighter ones count for more.
+        </p>
+      </details>
     </section>
   )
 }
