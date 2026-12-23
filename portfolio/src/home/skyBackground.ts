@@ -13,7 +13,8 @@ import {
   type Trail,
 } from './skyFigures'
 import { INK, paintFar, paintFigure, paintFlags, paintLit } from './skyPaint'
-import { crestAt, plotWord, shineAt, type Plot } from './starChart'
+import { crestAt, plotWord, shineAt, wordWidth, type Plot } from './starChart'
+import { createDust, type PageEnd } from './starDust'
 import { drawField, plotField, scatterField, starSheet, type FieldStar } from './starField'
 import { currentTheme, watchTheme } from './theme'
 
@@ -33,10 +34,12 @@ import { currentTheme, watchTheme } from './theme'
 // The northern constellations share the patch of open sky above the footer, placed around the
 // pole as they really are, and line up when the page is scrolled to its end. Touching
 // Cassiopeia, the Queen, lights the trail stargazers follow to find her: from the Great Bear's
-// pointer stars, through the North Star, and on to her.
+// pointer stars, through the North Star, and on to her. Around them, over the last stretch of
+// scrolling, clouds of star dust rise from below.
 //
 // This file fits the sky to the page and answers the cursor. skyFigures.ts works out where
-// everything stands, skyPaint.ts paints it, and starField.ts scatters and draws the loose stars.
+// everything stands, skyPaint.ts paints it, starField.ts scatters and draws the loose stars, and
+// starDust.ts looks after the clouds.
 
 /** One sky pixel is this many screen pixels, finer than the header's so the lines stay thin. */
 const SCALE = 2
@@ -81,6 +84,8 @@ type Layers = {
   near: HTMLCanvasElement
   /** The layer that holds each constellation's small canvas of shine. */
   lit: HTMLElement
+  /** The canvases of the star dust: the gas, the far clouds and the near ones. */
+  dust: HTMLCanvasElement[]
   /** The little label that follows the cursor. */
   whisper: HTMLElement | null
 }
@@ -89,10 +94,10 @@ type Layers = {
  * Draws the Milky Way into the far canvas, the loose stars into the two canvases behind and in
  * front of the constellations, the constellations themselves onto the first of those two, and
  * each constellation's shine into a small canvas of its own inside the lit layer. `still` holds
- * the whole sky when it is fastened to the page, and the wall of flags. Returns a function that
+ * the stars when the sky is fastened to the page, and the wall of flags. Returns a function that
  * stops it.
  */
-export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near, lit, whisper }: Layers) {
+export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near, lit, dust, whisper }: Layers) {
   const holder = still.parentElement
   const page = document.querySelector<HTMLElement>('.home')
   if (!holder || !page) return () => {}
@@ -101,6 +106,8 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
   // With reduced motion the sky is fastened to the page and scrolls with it, and a lit
   // constellation glows evenly instead of in a wave.
   holder.classList.toggle('is-fastened', !moving)
+
+  const clouds = createDust(dust, moving)
 
   let figures: Figure[] = []
   let trail: Trail | null = null
@@ -111,6 +118,8 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
   /** How far each painted layer slides for each pixel the page scrolls. */
   let slide = 0
   let farSlide = 0
+  /** How far the whole page can scroll, in screen pixels. */
+  let travel = 1
   /**
    * The loose stars, with the canvas each lot is drawn on: those behind the constellations and
    * those in front. There are none here under the flags, or when the sky is fastened to the page.
@@ -170,7 +179,7 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
     const pageBox = page.getBoundingClientRect()
     const pageHeight = Math.max(windowHeight, Math.ceil(pageBox.bottom + window.scrollY))
     // A layer is as tall as the window plus however far it will slide by the end of the page.
-    const travel = Math.max(1, pageHeight - windowHeight)
+    travel = Math.max(1, pageHeight - windowHeight)
     const tall = (drift: number) => (moving ? Math.round(windowHeight + drift * (pageHeight - windowHeight)) : pageHeight)
     const skyHeight = tall(DRIFT.middle)
     const key = `${width}×${windowHeight}×${pageHeight}×${currentTheme()}`
@@ -272,14 +281,28 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
         { canvas: near, stars: stars.filter((star) => star.drift >= DRIFT.middle) },
       ]
     } else {
-      // Fastened to the page there is no depth to show, so everything is painted on one layer.
-      const sky = paintFar(columns, rows)
-      const plot: Plot = (x, y, color, alpha = 1) => sky.set(x, y, color, alpha)
-      plotField(plot, scatterField(columns, rows, () => rows, STAR_SEED))
-      for (const figure of figures) paintFigure(plot, figure)
-      show(still, sky)
-      show(far, null)
+      // Fastened to the page there is no depth to show, so all the stars are drawn once on one
+      // canvas. It is a clear one, because the gas of the star dust lies between it and the Milky Way.
+      show(far, paintFar(columns, rows))
+      show(still, new Pixels(columns, rows))
+      const pen = still.getContext('2d')
+      if (pen) {
+        const plot: Plot = (x, y, color, alpha = 1) => {
+          pen.globalAlpha = alpha
+          pen.fillStyle = css(color)
+          pen.fillRect(x, y, 1, 1)
+        }
+        plotField(plot, scatterField(columns, rows, () => rows, STAR_SEED))
+        for (const figure of figures) {
+          paintFigure(plot, figure)
+          // The northern ones glow softly, as they do in place, to stand out from the gas.
+          if (figure.lane !== 'north') continue
+          paintLit((x, y, color, alpha = 1) => plot(x, y, color, alpha * ARRIVAL.glow), figure, false)
+        }
+        pen.globalAlpha = 1
+      }
     }
+    clouds.fit(flags ? null : pageEnd(width, windowHeight, pageHeight, beside), travel)
     for (const canvas of [behind, near]) {
       canvas.style.display = loose.length ? '' : 'none'
       canvas.width = width
@@ -298,6 +321,29 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
       }
     }
     follow()
+  }
+
+  /** How the end of the page lies, for the star dust. Heights are measured up from the bottom of the window there. */
+  const pageEnd = (width: number, height: number, pageHeight: number, margin: number): PageEnd | null => {
+    const footer = document.querySelector('.home-footer')
+    const words = footer?.querySelector('p')?.getBoundingClientRect()
+    if (!footer || !words) return null
+    const up = (top: number) => pageHeight - (top + window.scrollY)
+    // The constellations have slid up by then, together with the rest of their layer.
+    const upInSky = (y: number) => height + travel * slide - y * SCALE
+    return {
+      width,
+      height,
+      margin: Math.max(0, margin),
+      ground: up(footer.getBoundingClientRect().top),
+      words: { top: up(words.top), left: words.left, right: words.right },
+      spots: figures
+        .filter((figure) => figure.lane === 'north')
+        .flatMap(({ name, stars, label }) => [
+          ...stars.map((star) => ({ x: star.x * SCALE, up: upInSky(star.home) })),
+          ...[0, 0.5, 1].map((part) => ({ x: (label.x + part * wordWidth(name)) * SCALE, up: upInSky(label.y + 6) })),
+        ]),
+    }
   }
 
   const queueRebuild = () => {
@@ -329,6 +375,7 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
       if (glowing && !frame) frame = requestAnimationFrame(shine)
     }
     drawStars(performance.now())
+    clouds.follow(travel - window.scrollY)
     if (pointer?.mouse) touch()
   }
 
@@ -443,10 +490,12 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
 
   /** Lights the constellation the cursor is on, and lets the others go dark. */
   const touch = () => {
-    // A finger is less exact than a mouse, so it reaches a little farther.
-    const touched = pointer
-      ? figureAt(figures, pointer.x / SCALE, (pointer.y + slid) / SCALE, pointer.mouse ? REACH : REACH * 1.6)
-      : null
+    // A finger is less exact than a mouse, so it reaches a little farther. Behind a cloud there is nothing to touch.
+    const reach = pointer?.mouse ? REACH : REACH * 1.6
+    const touched =
+      pointer && !clouds.hides(pointer.x, pointer.y)
+        ? figureAt(figures, pointer.x / SCALE, (pointer.y + slid) / SCALE, reach)
+        : null
     let changed = false
     for (const figure of figures) {
       const target = figure === touched?.figure ? 1 : 0
@@ -490,6 +539,7 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
   return () => {
     sizes.disconnect()
     unwatch()
+    clouds.stop()
     stopTwinkling()
     cancelAnimationFrame(frame)
     cancelAnimationFrame(pending)
