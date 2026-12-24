@@ -85,7 +85,7 @@ type Layers = {
   near: HTMLCanvasElement
   /** The layer that holds each constellation's small canvas of shine. */
   lit: HTMLElement
-  /** The canvases of the star dust: the gas, the far clouds and the near ones. */
+  /** The canvases of the star dust: the gas, the far clouds, the near ones and the sparks. */
   dust: HTMLCanvasElement[]
   /** The little label that follows the cursor. */
   whisper: HTMLElement | null

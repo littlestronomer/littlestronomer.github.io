@@ -6,8 +6,8 @@ import { startSkyBackground } from './skyBackground'
 // few words about what it is on. The sky has depth: the Milky Way lies far behind, the
 // constellations in the middle, and the loose stars at every depth behind and in front of them,
 // so they move at different speeds as the page scrolls. At the end of the page clouds of star
-// dust rise, their gas behind the stars and the clouds in front of all but the nearest. It is
-// decoration only, so screen readers skip it.
+// dust rise, their gas behind the stars and the clouds in front of all but the nearest, and
+// sparks come off them. It is decoration only, so screen readers skip it.
 export default function SkyBackground() {
   const far = useRef<HTMLCanvasElement>(null)
   const behind = useRef<HTMLCanvasElement>(null)
@@ -17,17 +17,18 @@ export default function SkyBackground() {
   const gas = useRef<HTMLCanvasElement>(null)
   const farDust = useRef<HTMLCanvasElement>(null)
   const nearDust = useRef<HTMLCanvasElement>(null)
+  const sparks = useRef<HTMLCanvasElement>(null)
   const whisper = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
     if (!far.current || !behind.current || !still.current || !near.current || !lit.current) return
-    if (!gas.current || !farDust.current || !nearDust.current) return
+    if (!gas.current || !farDust.current || !nearDust.current || !sparks.current) return
     return startSkyBackground(still.current, {
       far: far.current,
       behind: behind.current,
       near: near.current,
       lit: lit.current,
-      dust: [gas.current, farDust.current, nearDust.current],
+      dust: [gas.current, farDust.current, nearDust.current, sparks.current],
       whisper: whisper.current,
     })
   }, [])
@@ -42,6 +43,7 @@ export default function SkyBackground() {
         <div className="sky-lit" ref={lit} />
         <canvas className="sky-dust" ref={farDust} />
         <canvas className="sky-dust" ref={nearDust} />
+        <canvas className="sky-dust" ref={sparks} />
         <canvas ref={near} />
       </div>
       <p className="sky-whisper" ref={whisper} aria-hidden="true" hidden />

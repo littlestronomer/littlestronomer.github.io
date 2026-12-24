@@ -208,7 +208,7 @@ a:hover {
    The Milky Way and the constellations slide at their own pace as the page scrolls, and the
    layer of lit constellations slides with the constellations. The two canvases of stars stay
    where they are and are drawn again at every scroll. At the end of the page the star dust rises:
-   its gas in front of the Milky Way, its clouds in front of the constellations. */
+   its gas in front of the Milky Way, its clouds and their sparks in front of the constellations. */
 .sky {
   position: fixed;
   z-index: -1;
