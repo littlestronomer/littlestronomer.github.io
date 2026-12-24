@@ -30,8 +30,9 @@ const STAR_ROOM = 520
 /** The share of the stars that twinkle. The faintest never do. */
 const TWINKLERS = 0.45
 /** A star's picture reaches this far from its middle, in sky pixels. */
-const REACH = 2
-const CELL = REACH * 2 + 1
+export const REACH = 2
+/** So each picture is a square this wide. */
+export const CELL = REACH * 2 + 1
 
 /** A loose star, placed in the sky. */
 export type FieldStar = {
@@ -79,8 +80,8 @@ const ARMS = [5, 7, 9]
  * while it twinkles: a dot grows brighter and then grows arms, and arms grow longer. The orange
  * and blue dots only brighten, and the largest stars only dim.
  */
-const BRIGHTER = [DOT, BRIGHT_DOT, ARMS[0], ARMS[0] + 1, ARMS[0], ARMS[1], ARMS[1] + 1, ARMS[2], ARMS[2] + 1, ARMS[2], ARMS[2] + 1]
-const DIMMER = [FAINT_DOT, FAINT_DOT, DOT, ORANGE_DOT, BLUE_DOT, BRIGHT_DOT, ORANGE_DOT, ARMS[0], ARMS[0] + 1, ARMS[1], ARMS[1] + 1]
+export const BRIGHTER = [DOT, BRIGHT_DOT, ARMS[0], ARMS[0] + 1, ARMS[0], ARMS[1], ARMS[1] + 1, ARMS[2], ARMS[2] + 1, ARMS[2], ARMS[2] + 1]
+export const DIMMER = [FAINT_DOT, FAINT_DOT, DOT, ORANGE_DOT, BLUE_DOT, BRIGHT_DOT, ORANGE_DOT, ARMS[0], ARMS[0] + 1, ARMS[1], ARMS[1] + 1]
 
 /**
  * Which picture a star at some depth gets. Far stars are faint dots; nearer ones are brighter,
@@ -164,7 +165,8 @@ function pictureNow(star: FieldStar, now: number) {
  * Draws the stars on a canvas the size of the window, as they stand when the page has scrolled
  * `scrolled` screen pixels, and as they twinkle at the moment `now`, in milliseconds: each has
  * moved up by its own share of the scrolling. `sheet` is a canvas holding the starSheet, and
- * `scale` is how many screen pixels one sky pixel takes.
+ * `scale` is how many screen pixels one sky pixel takes. The graphics card does the same much faster (see starLive.ts),
+ * so this is for browsers without one.
  */
 export function drawField(
   pen: CanvasRenderingContext2D,
