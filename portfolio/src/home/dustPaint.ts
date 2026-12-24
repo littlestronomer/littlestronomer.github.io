@@ -1,4 +1,4 @@
-import { Pixels, bayer, mix, rgb, type Rgb } from './pixels'
+import { Pixels, bayer, clearPlot, mix, rgb, type Rgb } from './pixels'
 import { seededRandom } from './tinyNet'
 
 // Paints the place where stars are born that the page ends in, as telescope photographs show such places: blue gas, and
@@ -7,8 +7,12 @@ import { seededRandom } from './tinyNet'
 // behind the words of the footer.
 //
 // The clouds are not drawn by hand. For every pixel a sum of smooth noise says how thick the dust is there. Where it is
-// more than nothing there is cloud, and the less there is of it the brighter it glows. Nothing here knows about
-// scrolling; starDust.ts does.
+// more than nothing there is cloud, and the less there is of it the brighter it glows. When the noise is moved along
+// the clouds roll and change their shape, but never beyond the room their outline leaves them.
+//
+// Painting takes a moment, so this is done once, and dustLive.ts paints the same clouds again and again on the graphics
+// card, to make them move. The two have to agree: whoever changes a formula here changes it there too. Nothing here
+// knows about scrolling; starDust.ts does.
 
 /** Where everything is once the page is scrolled to its end, in screen pixels. Heights are measured up from the bottom of the window. */
 export type DustView = {
@@ -26,18 +30,18 @@ export type DustView = {
   spots: { x: number; up: number }[]
 }
 
-const GAS = ['#100f2b', '#11153a', '#14204c', '#183062', '#1f447c', '#2c5f98'].map(rgb)
+export const GAS = ['#100f2b', '#11153a', '#14204c', '#183062', '#1f447c', '#2c5f98'].map(rgb)
 /** The dust from dark to lit: that of the far clouds, and of the near ones. */
 const FAR_DUST = ['#14132f', '#1c183c', '#2b2047', '#432b50', '#664058', '#8f5c58'].map(rgb)
 const NEAR_DUST = ['#120c24', '#1d112b', '#331a35', '#582b3a', '#8f503d', '#cb8a4d', '#f4ca88'].map(rgb)
 /** Dust so thin that the gas shows through it. */
-const HAZE = rgb('#9a5a5c')
+export const HAZE = rgb('#9a5a5c')
 
 /**
  * The two rows of clouds. `beside` is how high they stand at the left and at the right of the page, as a share of the
  * window, and on a narrow screen. `below` is how far under a star or a name they stay and `lower` how far under the top
  * of the footer they begin in the middle, both in screen pixels. Only the near ones have to reach up behind the words of
- * the footer. `seed` and `texture` pick their shapes.
+ * the footer. `seed` and `texture` pick their shapes, and `wind` is how fast and to which side they roll.
  */
 const FAR = {
   beside: [0.38, 0.44],
@@ -47,8 +51,20 @@ const FAR = {
   behindWords: false,
   seed: 11,
   texture: 21,
+  wind: -0.3,
+  colors: FAR_DUST,
 }
-const NEAR = { beside: [0.4, 0.28], narrow: [0.16, 0.1], below: 66, lower: 27, behindWords: true, seed: 4, texture: 4 }
+const NEAR: typeof FAR = {
+  beside: [0.4, 0.28],
+  narrow: [0.16, 0.1],
+  below: 66,
+  lower: 27,
+  behindWords: true,
+  seed: 4,
+  texture: 4,
+  wind: 0.5,
+  colors: NEAR_DUST,
+}
 /**
  * How far a cloud can swell out of its outline: beside the page, as a share of the window, and in the middle and under a
  * star or a name in screen pixels.
@@ -73,13 +89,13 @@ const ease = (value: number) => clamp(value) ** 2 * (3 - 2 * clamp(value))
 
 // ---- Noise ----
 
-const GRID = 128
+export const GRID = 128
 /** The same clouds every time. 1995 is the year of the first famous photograph of such a place. */
 const random = seededRandom(1995)
-const grid = Float32Array.from({ length: GRID * GRID }, () => random())
+export const grid = Float32Array.from({ length: GRID * GRID }, () => random())
 
 /** Smooth noise from 0 to 1 that changes over a distance of about 1. */
-function noise(x: number, y: number) {
+export function noise(x: number, y: number) {
   const left = Math.floor(x)
   const top = Math.floor(y)
   const across = x - left
@@ -122,10 +138,10 @@ type Sheet = {
   view: DustView
 }
 
-/** For each column where a row of clouds begins, and how far its billows can swell out of that line. */
-type Outline = { top: Float32Array; swell: Float32Array }
+/** A row of clouds: for each column where it begins, and how far its billows can swell out of that line. */
+export type Row = { top: Float32Array; swell: Float32Array; texture: number; wind: number; colors: Rgb[] }
 
-function outlineOf({ W, H, grain, view }: Sheet, clouds: typeof FAR): Outline {
+function rowOf({ W, H, grain, view }: Sheet, clouds: typeof FAR): Row {
   const { scale, words } = view
   const [left, right] = view.width < NARROW ? clouds.narrow : clouds.beside
   const room = Math.max(view.margin / scale, W * 0.09)
@@ -158,12 +174,42 @@ function outlineOf({ W, H, grain, view }: Sheet, clouds: typeof FAR): Outline {
     swell[x] = out
     top[x] = y
   }
-  return { top, swell }
+  return { top, swell, texture: clouds.texture, wind: clouds.wind, colors: clouds.colors }
+}
+
+/** How a row of clouds is made up at each place once it has rolled so far. */
+function dustOf({ grain }: Sheet, { top, swell, texture, wind }: Row, roll: number) {
+  const size = grain * 1.75
+  /** How far the dust is pushed about at a place. */
+  const bend = (x: number, y: number) =>
+    wisps(x * grain * 0.9 + texture + roll * 0.3, y * grain * 0.9 + texture + roll * 0.22)
+  /** How thick it is there. Below 0 there is none. */
+  const thickness = (x: number, y: number, pushed: number) => {
+    // The noise is turned a little, so that no edge runs along the rows of pixels.
+    const across = (x * 0.83 + y * 0.6) * size + pushed * 1.3 + texture + roll * wind
+    const down = (y * 0.88 - x * 0.55) * size + pushed * 1.1 + texture - roll * wind * 0.66
+    return (y - top[x]) / swell[x] + (billows(across, down) - 0.3) * 2.6
+  }
+  return { bend, thickness }
+}
+
+/** Where the light of the gas ends: it spreads far, so it follows the upper edge of the dust only roughly. */
+function glowOf(edge: Float32Array) {
+  const last = edge.length - 1
+  const step = Math.round(edge.length / 60)
+  return edge.map((_, x) => {
+    let sum = 0
+    for (let i = -6; i <= 6; i++) sum += edge[clamp(x + i * step, 0, last)]
+    return sum / 13
+  })
 }
 
 // ---- Painting ----
 
-function paintDust({ W, H, grain, view }: Sheet, { top, swell }: Outline, colors: Rgb[], texture: number) {
+function paintDust(sheet: Sheet, row: Row, roll: number) {
+  const { W, H, view } = sheet
+  const { top, swell, colors } = row
+  const { bend, thickness } = dustOf(sheet, row, roll)
   const px = new Pixels(W, H)
   const { scale } = view
   const words = { top: H - view.words.top / scale, left: view.words.left / scale, right: view.words.right / scale }
@@ -172,23 +218,15 @@ function paintDust({ W, H, grain, view }: Sheet, { top, swell }: Outline, colors
     const across = ease(1 - Math.max(words.left - x, x - words.right, 0) / (H * 0.12))
     return 1 - 0.62 * across * ease((y - words.top + 34 / scale) / (26 / scale))
   }
-  const size = grain * 1.75
-  /** How thick the dust is at a place, `bend` being how far it is pushed about there. Below 0 there is none. */
-  const thickness = (x: number, y: number, bend: number) => {
-    // The noise is turned a little, so that no edge runs along the rows of pixels.
-    const across = (x * 0.83 + y * 0.6) * size + bend * 1.3 + texture
-    const down = (y * 0.88 - x * 0.55) * size + bend * 1.1 + texture
-    return (y - top[x]) / swell[x] + (billows(across, down) - 0.3) * 2.6
-  }
   for (let x = 0; x < W; x++) {
     // The light comes from above and from the middle of the window.
     const towardLight = clamp(x + Math.round(3 * clamp((W / 2 - x) / (W * 0.12), -1, 1)), 0, W - 1)
     for (let y = Math.max(0, Math.floor(top[x] - swell[x] * 2)); y < H; y++) {
-      const bend = wisps(x * grain * 0.9 + texture, y * grain * 0.9 + texture)
-      const thick = thickness(x, y, bend)
+      const pushed = bend(x, y)
+      const thick = thickness(x, y, pushed)
       if (thick <= 0) continue
       // A side is lit when there is less dust a little nearer to the light.
-      const facing = clamp((thick - thickness(towardLight, y - 4, bend)) * 1.15 + 0.1)
+      const facing = clamp((thick - thickness(towardLight, y - 4, pushed)) * 1.15 + 0.1)
       const edge = Math.exp(-thick * 3.4)
       const folds = Math.exp(-thick * 0.62) * facing
       px.set(x, y, tone(colors, (0.1 + edge * 0.5 + folds * 0.95) * light(x, y), x, y))
@@ -198,28 +236,22 @@ function paintDust({ W, H, grain, view }: Sheet, { top, swell }: Outline, colors
 }
 
 /** Blue gas, brightest near the dust. Higher up it thins out and the night sky shows. */
-function paintGas({ W, H, grain }: Sheet, edge: Float32Array) {
+function paintGas({ W, H, grain }: Sheet, glow: Float32Array, roll: number) {
   const px = new Pixels(W, H)
   const { data } = px.image
-  // Its light spreads far, so it follows the edge of the dust only roughly.
-  const step = Math.round(W / 60)
-  const soft = edge.map((_, x) => {
-    let sum = 0
-    for (let i = -6; i <= 6; i++) sum += edge[clamp(x + i * step, 0, W - 1)]
-    return sum / 13
-  })
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const above = Math.max(0, soft[x] - y) / H
-      const bend = wisps(x * grain * 0.6 + 7, y * grain * 0.6 + 33)
-      const wisp = wisps(x * grain * 0.55 + bend * 2.2 + 50, y * grain * 0.85 + bend * 1.4 + 50)
+      const above = Math.max(0, glow[x] - y) / H
+      const bend = wisps(x * grain * 0.6 + 7 + roll * 0.3, y * grain * 0.6 + 33 + roll * 0.5)
+      const wisp = wisps(x * grain * 0.55 + bend * 2.2 + 50, y * grain * 0.85 + bend * 1.4 + 50 + roll * 0.5)
       const cover = clamp(Math.exp(-above * 2.9) * 1.25 + (wisp - 0.5) * 0.5) * ease(y / (H * 0.3))
       // In ten steps, with a dither between one and the next.
       const alpha = Math.min(1, Math.floor(cover * 10 + bayer(x + 1, y + 3)) / 10)
       if (alpha <= 0) continue
       const color = tone(GAS, Math.exp(-above * 2.6) * 0.98 * clamp(wisp * 2.3 - 0.4), x, y)
       // The light blows dust off the clouds, in threads that lean away from the middle.
-      const thread = noise(x * grain * 4.2 + (x / W - 0.5) * 2.4 * y * grain * 1.5, y * grain * 0.9 + bend * 2)
+      const lean = (x / W - 0.5) * 2.4 * y * grain * 1.5
+      const thread = noise(x * grain * 4.2 + lean, y * grain * 0.9 + bend * 2 + roll * 1.6)
       const warm = Math.floor(Math.exp(-above * 9) * clamp(thread * 1.5 - 0.25) * 5.6 + bayer(x + 2, y + 1)) / 9
       px.set(x, y, warm > 0 ? mix(color, HAZE, warm) : color)
       data[(y * W + x) * 4 + 3] = alpha * 255
@@ -228,54 +260,72 @@ function paintGas({ W, H, grain }: Sheet, edge: Float32Array) {
   return px
 }
 
+/** A star on a small picture of its own, and where that lies. */
+export type YoungStar = { picture: Pixels; left: number; top: number }
+
 /** Young stars over the clouds, with the long spikes a telescope's mirror gives them. They need room beside the page. */
-function paintYoungStars(px: Pixels, { W, H, view }: Sheet, edge: Float32Array) {
+function paintYoungStars({ W, H, view }: Sheet, edge: Float32Array): YoungStar[] {
   const room = view.margin / view.scale
-  if (room < 30) return
-  const { data } = px.image
-  /** Adds light to a pixel, which may be clear so far. */
-  const add = (x: number, y: number, color: Rgb, alpha: number) => {
-    if (x < 0 || y < 0 || x >= W || y >= H) return
-    const k = (y * W + x) * 4 + 3
-    const before = data[k] / 255
-    px.set(x, y, color, before > 0 ? alpha : 1)
-    data[k] = Math.max(before, alpha) * 255
-  }
-  for (const { side, into, up, size, color } of YOUNG_STARS) {
+  if (room < 30) return []
+  return YOUNG_STARS.map(({ side, into, up, size, color }) => {
     const x = Math.round(side === 'left' ? room * into : W - room * into)
     const y = Math.round(edge[x] - up * H)
+    const picture = new Pixels(size * 2 + 1, size * 2 + 1)
+    const plot = clearPlot(picture)
     for (let i = -size; i <= size; i++) {
       const alpha = (1 - Math.abs(i) / (size + 1)) ** 1.4
-      add(x + i, y, color, alpha * 0.8)
-      add(x, y + i, color, alpha * 0.8)
+      plot(size + i, size, color, alpha * 0.8)
+      plot(size, size + i, color, alpha * 0.8)
       if (Math.abs(i) >= size * 0.62) continue
-      add(x + i, y + i, color, alpha * 0.45)
-      add(x + i, y - i, color, alpha * 0.45)
+      plot(size + i, size + i, color, alpha * 0.45)
+      plot(size + i, size - i, color, alpha * 0.45)
     }
     for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) add(x + dx, y + dy, [255, 255, 255], dx && dy ? 0.55 : 1)
+      for (let dx = -1; dx <= 1; dx++) plot(size + dx, size + dy, [255, 255, 255], dx && dy ? 0.55 : 1)
     }
-  }
+    return { picture, left: x - size, top: y - size }
+  })
 }
 
-/**
- * The three pictures of the page's end, from back to front: the gas, the far clouds and the near ones. Each is painted
- * when its function is called, because one takes a moment.
- */
-export function dustPictures(view: DustView): (() => Pixels)[] {
+/** Everything the end of the page is painted from. */
+export type DustScene = Sheet & {
+  far: Row
+  near: Row
+  /** For each column the height the light of the gas spreads from. */
+  glow: Float32Array
+  youngStars: YoungStar[]
+  /**
+   * Paint the three pictures, from back to front: the gas, the far clouds and the near ones, each as it is once it has
+   * rolled so far. There is one function for each, because painting takes a moment.
+   */
+  paint: ((roll: number) => Pixels)[]
+  /** Whether a row of clouds, once it has rolled so far, has dust at a place. */
+  covers: (row: Row, x: number, y: number, roll: number) => boolean
+}
+
+export function dustScene(view: DustView): DustScene {
   const W = Math.ceil(view.width / view.scale)
   const H = Math.ceil(view.height / view.scale)
   const sheet: Sheet = { W, H, grain: GRAIN / H, view }
-  const far = outlineOf(sheet, FAR)
-  const near = outlineOf(sheet, NEAR)
+  const far = rowOf(sheet, FAR)
+  const near = rowOf(sheet, NEAR)
   const edge = far.top.map((y, x) => Math.min(y, near.top[x]))
-  return [
-    () => {
-      const gas = paintGas(sheet, edge)
-      paintYoungStars(gas, sheet, edge)
-      return gas
+  const glow = glowOf(edge)
+  return {
+    ...sheet,
+    far,
+    near,
+    glow,
+    youngStars: paintYoungStars(sheet, edge),
+    paint: [
+      (roll) => paintGas(sheet, glow, roll),
+      (roll) => paintDust(sheet, far, roll),
+      (roll) => paintDust(sheet, near, roll),
+    ],
+    covers: (row, x, y, roll) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return false
+      const { bend, thickness } = dustOf(sheet, row, roll)
+      return thickness(x, y, bend(x, y)) > 0
     },
-    () => paintDust(sheet, far, FAR_DUST, FAR.texture),
-    () => paintDust(sheet, near, NEAR_DUST, NEAR.texture),
-  ]
+  }
 }

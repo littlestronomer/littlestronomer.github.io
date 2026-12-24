@@ -16,6 +16,7 @@ import { INK, paintFar, paintFigure, paintFlags, paintLit } from './skyPaint'
 import { crestAt, plotWord, shineAt, wordWidth, type Plot } from './starChart'
 import { createDust, type PageEnd } from './starDust'
 import { drawField, plotField, scatterField, starSheet, type FieldStar } from './starField'
+import { createLiveStars } from './starLive'
 import { currentTheme, watchTheme } from './theme'
 
 // The sky behind the page: stars, a band of Milky Way, and real constellations joined by thin
@@ -38,8 +39,8 @@ import { currentTheme, watchTheme } from './theme'
 // scrolling, clouds of star dust rise from below.
 //
 // This file fits the sky to the page and answers the cursor. skyFigures.ts works out where
-// everything stands, skyPaint.ts paints it, starField.ts scatters and draws the loose stars, and
-// starDust.ts looks after the clouds.
+// everything stands, skyPaint.ts paints it, starField.ts scatters the loose stars, starLive.ts draws
+// them, and starDust.ts looks after the clouds.
 
 /** One sky pixel is this many screen pixels, finer than the header's so the lines stay thin. */
 const SCALE = 2
@@ -84,7 +85,7 @@ type Layers = {
   near: HTMLCanvasElement
   /** The layer that holds each constellation's small canvas of shine. */
   lit: HTMLElement
-  /** The canvases of the star dust: the gas, the far clouds and the near ones. */
+  /** The canvases of the star dust: the gas, the far clouds, the near ones and the sparks. */
   dust: HTMLCanvasElement[]
   /** The little label that follows the cursor. */
   whisper: HTMLElement | null
@@ -125,6 +126,8 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
    * those in front. There are none here under the flags, or when the sky is fastened to the page.
    */
   let loose: { canvas: HTMLCanvasElement; stars: FieldStar[] }[] = []
+  /** The graphics card for each of these two canvases, where there is one. */
+  const cards = new Map(moving ? [behind, near].map((canvas) => [canvas, createLiveStars(canvas)]) : [])
   /** The pictures of the stars, kept on a canvas so that they can be stamped. */
   const sheet = document.createElement('canvas')
   starSheet().show(sheet)
@@ -138,20 +141,24 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
   const drawStars = (now: number) => {
     starsDrawn = now
     for (const { canvas, stars } of loose) {
-      const pen = canvas.getContext('2d')
-      if (!pen) continue
-      drawField(pen, sheet, stars, SCALE, window.scrollY, now)
-      if (canvas !== behind) continue
-      const plot: Plot = (x, y, color, alpha = 1) => {
-        // Only what is in the window.
-        const top = y * SCALE - slid
-        if (top < -SCALE || top >= canvas.height) return
-        pen.globalAlpha = alpha
-        pen.fillStyle = css(color)
-        pen.fillRect(x * SCALE, top, SCALE, SCALE)
+      const card = cards.get(canvas)
+      const pen = card ? null : canvas.getContext('2d')
+      if (pen) drawField(pen, sheet, stars, SCALE, window.scrollY, now)
+      if (canvas === behind) {
+        const plot: Plot = (x, y, color, alpha = 1) => {
+          // Only what is in the window.
+          const top = y * SCALE - slid
+          if (top < -SCALE || top >= canvas.height) return
+          card?.dot(x * SCALE, top, color, alpha)
+          if (!pen) return
+          pen.globalAlpha = alpha
+          pen.fillStyle = css(color)
+          pen.fillRect(x * SCALE, top, SCALE, SCALE)
+        }
+        for (const figure of figures) paintFigure(plot, figure, now)
+        if (pen) pen.globalAlpha = 1
       }
-      for (const figure of figures) paintFigure(plot, figure, now)
-      pen.globalAlpha = 1
+      card?.draw(SCALE, window.scrollY, now)
     }
   }
   let pointer: { x: number; y: number; mouse: boolean } | null = null
@@ -280,6 +287,7 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
         { canvas: behind, stars: stars.filter((star) => star.drift < DRIFT.middle) },
         { canvas: near, stars: stars.filter((star) => star.drift >= DRIFT.middle) },
       ]
+      for (const { canvas, stars } of loose) cards.get(canvas)?.load(stars)
     } else {
       // Fastened to the page there is no depth to show, so all the stars are drawn once on one
       // canvas. It is a clear one, because the gas of the star dust lies between it and the Milky Way.
@@ -540,6 +548,7 @@ export function startSkyBackground(still: HTMLCanvasElement, { far, behind, near
     sizes.disconnect()
     unwatch()
     clouds.stop()
+    for (const card of cards.values()) card?.stop()
     stopTwinkling()
     cancelAnimationFrame(frame)
     cancelAnimationFrame(pending)

@@ -49,6 +49,8 @@ export function plotStar(plot: Plot, star: ChartStar, glow: Rgb | null = null) {
  * up to the two together, which is a rhythm of three to twelve seconds.
  */
 export const TWINKLE_PACE = { slowest: 0.5, spread: 1.8 }
+/** A twinkling star swings between -1 and 1. Above the first of these it shines brighter, below the second dimmer. */
+export const TWINKLE_AT = { brighter: 0.75, dimmer: -0.8 }
 
 /**
  * Whether a twinkling star shines a step brighter (1), a step dimmer (-1) or as it is (0) at the
@@ -56,7 +58,7 @@ export const TWINKLE_PACE = { slowest: 0.5, spread: 1.8 }
  */
 export function twinkleAt(phase: number, speed: number, now: number) {
   const wave = Math.sin((now / 1000) * speed + phase)
-  return wave > 0.75 ? 1 : wave < -0.8 ? -1 : 0
+  return wave > TWINKLE_AT.brighter ? 1 : wave < TWINKLE_AT.dimmer ? -1 : 0
 }
 
 // A tiny pixel font for chart labels: capitals and digits, five pixels tall.
